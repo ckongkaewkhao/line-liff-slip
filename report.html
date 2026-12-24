@@ -2,7 +2,7 @@
 <html lang="th">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="format-detection" content="telephone=no">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
@@ -23,8 +23,6 @@
     <script src="https://code.jquery.com/jquery-3.7.0.min.js"></script>
     <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
     <script src="https://cdn.datatables.net/responsive/2.5.0/js/dataTables.responsive.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
     <script src="https://npmcdn.com/flatpickr/dist/l10n/th.js"></script>
@@ -120,6 +118,7 @@
            ⭐ THE ULTIMATE PRINT CSS (ตารางดั้งเดิมเป๊ะๆ)
            ========================================== */
         @media print {
+            body:not([data-print-approved]) > * { display: none !important; }
             * {
                 color: #000000 !important; border-color: #000000 !important; text-shadow: none !important; 
                 box-sizing: border-box !important; font-family: Tahoma, sans-serif !important; 
@@ -222,73 +221,475 @@
             .project-page th { background-color: #f0f0f0 !important; font-weight: bold !important; text-align: center !important; }
         }
     </style>
+    <style>
+        @media screen {
+            body { background: #f1f5f9; }
+            .apple-card { box-shadow: 0 6px 24px #0f172a0b; }
+            table.dataTable td { vertical-align: middle; }
+            table.dataTable, [id^="kpi"] { font-variant-numeric: tabular-nums; }
+            button:focus-visible, a:focus-visible { outline: 3px solid #0369a1; outline-offset: 3px; }
+        }
+    </style>
+    <style>
+@media screen {
+    :root {
+        --finance-ink: #20213b;
+        --finance-muted: #5f627d;
+        --finance-accent: #5040b4;
+        --finance-line: #e6e5ef;
+        --finance-paper: #f7f7fc;
+    }
+    .report-page {
+        height: auto;
+        min-height: 100dvh;
+        color: var(--finance-ink);
+        background: var(--finance-paper);
+    }
+    .report-page [hidden] { display: none !important; }
+    .finance-header { background: #232144; color: white; }
+    .finance-header-inner, .finance-main {
+        width: min(100%, 90rem);
+        margin-inline: auto;
+        padding-inline: clamp(.75rem, 4vw, 3rem);
+    }
+    .finance-header-inner {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: .85rem 2rem;
+        padding-block: .9rem;
+    }
+    .finance-brand { font-size: 1.2rem; font-weight: 750; }
+    .finance-brand span { display: block; color: #ccc6f6; font-size: .65rem; letter-spacing: .12em; }
+    .finance-nav { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .35rem; }
+    .finance-nav button {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: .45rem;
+        min-height: 48px;
+        padding: .45rem .85rem;
+        border-radius: .75rem;
+        color: #e6e2fa;
+        font-size: .85rem;
+        font-weight: 650;
+    }
+    .finance-nav svg {
+        width: 1.25rem;
+        height: 1.25rem;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.7;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+    }
+    .finance-nav button:hover { background: #3c3764; }
+    .finance-nav button[aria-current="page"] { background: #ddd5ff; color: #2d225e; }
+    .finance-main { padding-block: clamp(1rem, 4vw, 3rem); }
+    .report-account { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1rem; margin-bottom: 1rem; font-size: .85rem; }
+    .report-account :is(a, button) { color: var(--finance-accent); text-decoration: underline; }
+
+
+
+
+
+
+
+
+    .finance-heading { margin-bottom: 1.3rem; }
+    .finance-heading h1 { font-size: clamp(1.5rem, 3vw, 2.6rem); font-weight: 750; line-height: 1.15; }
+    .finance-heading p { margin-top: .35rem; color: var(--finance-muted); font-size: .875rem; }
+    .vehicle-data-tools { color: var(--finance-muted); font-size: .85rem; }
+    .vehicle-data-tools summary { cursor: pointer; }
+    .vehicle-source { display: flex; flex-wrap: wrap; align-items: end; gap: .65rem 1rem; padding-block: .5rem; }
+    .vehicle-source a { color: var(--finance-accent); text-decoration: underline; }
+    .vehicle-source label { display: grid; gap: .3rem; min-width: 0; }
+    .vehicle-source input { max-width: 100%; }
+    #vehicleStatus { color: var(--finance-muted); margin: .7rem 0; }
+    .vehicle-stage-title { margin: .65rem 0 1rem; font-size: 1.2rem; font-weight: 750; }
+    .vehicle-back { min-height: 44px; color: var(--finance-accent); font-weight: 650; }
+    .vehicle-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(.6rem, 2vw, 1rem); }
+    .vehicle-card {
+        display: grid;
+        align-content: center;
+        justify-items: start;
+        gap: .35rem;
+        box-sizing: border-box;
+        width: 100%;
+        min-width: 0;
+        aspect-ratio: 1;
+        padding: clamp(.9rem, 3vw, 1.5rem);
+        border: 1px solid var(--finance-line);
+        border-radius: 1rem;
+        background: white;
+        text-align: left;
+        overflow-wrap: anywhere;
+    }
+    .vehicle-card:hover { border-color: #b8adeb; background: #fbfaff; }
+    .vehicle-card strong { font-size: clamp(1rem, 2vw, 1.2rem); }
+    .vehicle-card span { color: var(--finance-muted); font-size: .85rem; }
+    .vehicle-card span:empty { display: none; }
+    .vehicle-history { padding: clamp(.9rem, 3vw, 1.5rem); }
+    @media (min-width: 600px) {
+        .vehicle-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+    @media (min-width: 1040px) {
+        .vehicle-cards { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    }
+    #vehicleHistory h2 { font-size: 1.15rem; font-weight: 750; }
+    #vehicleHistory small { display: block; color: var(--finance-muted); overflow-wrap: anywhere; }
+    #vehicleHistory li { display: flex; justify-content: space-between; gap: .75rem; padding: .7rem 0; border-bottom: 1px solid var(--finance-line); }
+    #vehicleHistory li > strong { text-align: right; white-space: nowrap; }
+    .local-data-controls {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: .6rem;
+        margin-bottom: 1rem;
+        color: var(--finance-muted);
+        font-size: .82rem;
+    }
+    .local-data-controls button {
+        min-height: 42px;
+        padding: .45rem .85rem;
+        border: 1px solid var(--finance-line);
+        border-radius: .65rem;
+        background: #fff;
+        color: var(--finance-accent);
+        font-weight: 700;
+    }
+    .local-data-controls button:disabled { opacity: .55; }
+    .report-kpis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
+    .report-kpis > div {
+        min-height: 6rem;
+        height: auto;
+        align-items: flex-start;
+        text-align: left;
+        padding: clamp(.8rem, 2vw, 1.35rem);
+    }
+    .report-page .apple-card { border: 1px solid var(--finance-line); border-radius: 1.15rem; box-shadow: none; }
+    .report-kpis > .balance-card {
+        grid-column: 1 / -1;
+        order: -1;
+        min-height: clamp(8rem, 20vw, 13rem);
+        background: #332878;
+        border-color: #332878;
+    }
+    .report-kpis h3 { display: block; overflow: visible; white-space: normal; color: var(--finance-muted); font-size: .82rem; }
+    .report-kpis [id^="kpi"] { color: var(--finance-ink); font-size: clamp(1rem, 2.1vw, 1.65rem); overflow-wrap: anywhere; }
+    .report-kpis > .budget-card { grid-column: 1 / -1; }
+    .balance-card h3 { color: #e3ddff; }
+    .balance-card #kpiTotalBalance { color: white; font-size: clamp(1.85rem, 5vw, 3.75rem); }
+    .active-projects { margin-top: 1rem; padding: clamp(.9rem, 3vw, 1.5rem); }
+    .fully-paid-projects { margin-top: 1rem; padding: .9rem 1rem; }
+    .fully-paid-projects summary { cursor: pointer; font-weight: 700; }
+    .fully-paid-projects ul { padding-top: .5rem; }
+    .fully-paid-projects li { padding-block: .4rem; }
+    .fully-paid-projects li + li { border-top: 1px solid var(--finance-line); }
+    .fully-paid-projects button { color: var(--finance-accent); text-align: left; }
+    .active-projects-header { display: flex; justify-content: space-between; flex-wrap: wrap; gap: .35rem; }
+    .active-projects-header h2 { font-weight: 750; font-size: 1.1rem; }
+    .active-projects-header span, .active-projects p, #activeProjectsList small { color: var(--finance-muted); font-size: .8rem; }
+    #activeProjectsList {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+        gap: .75rem;
+        margin-top: .85rem;
+    }
+    .active-project-card {
+        display: grid;
+        align-content: start;
+        gap: .55rem;
+        width: 100%;
+        height: 100%;
+        padding: .9rem;
+        border: 1px solid var(--finance-line);
+        border-radius: .85rem;
+        background: #fff;
+        text-align: left;
+        overflow-wrap: anywhere;
+    }
+    .active-project-card:hover { border-color: #b8adeb; background: #fbfaff; }
+    .active-project-info strong { font-size: 1rem; }
+    #activeProjectsList small { display: block; }
+    .active-project-revenue { padding-top: .55rem; border-top: 1px solid var(--finance-line); }
+    .active-project-revenue strong, .active-project-link { color: var(--finance-accent); }
+    .active-project-link { font-size: .8rem; font-weight: 650; }
+    .deadline-alert { color: #a52942; font-weight: 650; }
+    .finance-tools {
+        display: grid;
+        grid-template-columns: minmax(0, 2fr) minmax(6rem, 1fr) minmax(0, 2fr);
+        align-items: start;
+        gap: .85rem;
+        margin-bottom: 1.2rem;
+        padding: .9rem;
+        border: 1px solid var(--finance-line);
+        border-radius: 1rem;
+        background: white;
+    }
+    .finance-field, .finance-dates label { display: grid; gap: .3rem; min-width: 0; font-size: .8rem; font-weight: 650; }
+    .finance-dates { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
+    .finance-tools select, .finance-tools input {
+        width: 100%;
+        min-height: 42px;
+        padding: .4rem .6rem;
+        border: 1px solid var(--finance-line);
+        border-radius: .65rem;
+        background: #fbfaff;
+        font-size: 1rem;
+    }
+    .finance-actions { grid-column: 1 / -1; display: flex; gap: .4rem; flex-wrap: wrap; }
+    .finance-actions button { min-height: 42px; padding: .4rem .8rem; border-radius: .65rem; background: #f0eef9; font-size: .83rem; font-weight: 650; }
+    .finance-actions .finance-export { background: var(--finance-accent); color: white; }
+    .project-overview { display: grid; gap: 1rem; }
+    .project-overview > div { min-width: 0; }
+    .budget-usage { min-width: 0; padding: clamp(1rem, 2.5vw, 1.5rem); align-self: start; }
+    .budget-usage h2 { font-size: 1rem; font-weight: 750; }
+    .budget-usage-list { max-height: 25rem; overflow-y: auto; margin-top: .65rem; }
+    .budget-usage-list li {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: .3rem .65rem;
+        padding: .85rem .15rem;
+        font-size: .875rem;
+    }
+    .budget-usage-list li + li { border-top: 1px solid var(--finance-line); }
+    .budget-usage-list strong { overflow-wrap: anywhere; }
+    .budget-ratio { color: var(--finance-accent); font-weight: 700; }
+    .budget-ratio.over-budget { color: #b03348; }
+    .budget-usage-list progress {
+        grid-column: 1 / -1;
+        width: 100%;
+        height: .45rem;
+        border-radius: 999px;
+        overflow: hidden;
+        appearance: none;
+    }
+    .budget-usage-list progress::-webkit-progress-bar { background: #efedf6; }
+    .budget-usage-list progress::-webkit-progress-value { background: #7561cc; border-radius: 999px; }
+    .budget-usage-list progress::-moz-progress-bar { background: #7561cc; border-radius: 999px; }
+    .budget-ratio.over-budget + progress::-webkit-progress-value { background: #b03348; }
+    .budget-ratio.over-budget + progress::-moz-progress-bar { background: #b03348; }
+    .budget-usage-list small { grid-column: 1 / -1; color: var(--finance-muted); }
+    .monthly-print-table { display: none; }
+    .monthly-list-view { padding: clamp(1rem, 3vw, 1.5rem); }
+    .monthly-list-view label { display: block; color: var(--finance-muted); font-size: .82rem; }
+    #monthPicker {
+        min-height: 44px;
+        width: min(100%, 15rem);
+        margin-top: .35rem;
+        padding: .4rem .75rem;
+        border: 1px solid var(--finance-line);
+        border-radius: .7rem;
+    }
+    .monthly-total { margin-top: 1rem; padding: .9rem; background: #f1effa; border-radius: .75rem; }
+    .monthly-total strong { margin-inline-start: .4rem; color: var(--finance-accent); font-size: 1.2rem; }
+    .monthly-project-list li { display: flex; justify-content: space-between; gap: .75rem; padding: .85rem .25rem; }
+    .monthly-project-list li + li { border-top: 1px solid var(--finance-line); }
+    .monthly-project-list li > * { overflow-wrap: anywhere; }
+    .monthly-project-list strong { text-align: right; }
+    #summaryTable, #summaryTable tbody, #summaryTable tbody tr { display: block; width: 100%; }
+    #summaryTable thead, #summaryTable tbody td:not(:first-child), #summaryTable .desktop-view-block { display: none !important; }
+    .report-page #summaryTable tbody td:first-child { display: block !important; width: 100%; padding: .4rem !important; border: 0; }
+    .project-money-card { border: 1px solid var(--finance-line); border-radius: .75rem; white-space: normal; }
+    .project-money-card summary { cursor: pointer; padding: .85rem; }
+    .project-money-card summary span { display: block; margin-top: .15rem; color: var(--finance-accent); font-size: .85rem; }
+    .project-money-body { padding: .75rem; border-top: 1px solid var(--finance-line); }
+    .project-money-body dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
+    .project-money-body dl > div { padding: .5rem; background: #f7f7fc; border-radius: .55rem; }
+    .project-money-body dt { color: var(--finance-muted); font-size: .75rem; }
+    .project-money-body dd { font-weight: 650; overflow-wrap: anywhere; }
+    .project-report-summary { display: block; cursor: pointer; }
+    .project-report-summary::-webkit-details-marker { display: none; }
+    .project-report-summary:focus-visible { outline: 2px solid #8d79ee; outline-offset: 4px; }
+    .project-report-summary .project-summary-grid { margin-bottom: .65rem; }
+    .project-report-toggle { display: block; text-align: right; color: var(--finance-accent); font-size: .82rem; font-weight: 650; }
+    .project-page:not([open]) .when-open, .project-page[open] .when-closed { display: none; }
+    .project-page[open] .project-report-summary { margin-bottom: .85rem; }
+    .report-page :is(table.dataTable, .project-page table) { border: 0; }
+    .report-page :is(table.dataTable, .project-page table) thead th {
+        background: #fff !important;
+        color: var(--finance-muted) !important;
+        border-bottom: 1px solid var(--finance-line) !important;
+        font-weight: 650;
+    }
+    .report-page :is(table.dataTable, .project-page table) tbody tr {
+        background: #fff !important;
+    }
+    .report-page :is(table.dataTable, .project-page table) tbody td {
+        border-bottom: 1px solid #eeedf3;
+        box-shadow: none !important;
+    }
+    .report-page :is(table.dataTable, .project-page table) tbody tr:hover > td { background: #faf9fd; }
+    .report-page .dataTables_wrapper :is(.dataTables_info, .dataTables_length) { color: var(--finance-muted); font-size: .82rem; }
+    .report-page .dataTables_wrapper :is(input, select) {
+        min-height: 38px;
+        border: 1px solid var(--finance-line) !important;
+        background: #fff !important;
+    }
+    .report-page .dataTables_wrapper .dataTables_paginate .paginate_button {
+        padding: .4rem .65rem;
+        border: 1px solid transparent !important;
+        border-radius: .45rem;
+        background: transparent !important;
+        box-shadow: none;
+        font-size: .82rem;
+    }
+    .report-page .dataTables_wrapper .dataTables_paginate .paginate_button.current,
+    .report-page .dataTables_wrapper .dataTables_paginate .paginate_button:not(.disabled):hover {
+        color: var(--finance-accent) !important;
+        background: #f0eef9 !important;
+    }
+    #reportTableSection .transaction-filters { background: #fff; border-bottom-color: #eeedf3; }
+    #reportTableSection .transaction-filters button { background: transparent; color: var(--finance-muted); }
+    #reportTableSection .transaction-filters button.text-white {
+        background: #f0eef9;
+        color: var(--finance-accent);
+    }
+    #reportTableSection .transaction-filters button:not(.text-white):hover { background: #f7f7fc; }
+    #detailedTable, #detailedTable tbody, #detailedTable tbody tr { display: block; width: 100%; }
+    #detailedTable thead, #detailedTable tbody td:not(:nth-child(3)):not(.dataTables_empty),
+    #detailedTable .desktop-view { display: none !important; }
+    .report-page #detailedTable tbody :is(td:nth-child(3), td.dataTables_empty) {
+        display: block !important;
+        width: 100%;
+        padding: 0 !important;
+        border: 0;
+    }
+    #detailedTable td.dataTables_empty { margin-block: 1rem; color: var(--finance-muted); }
+    #detailedTable tbody tr + tr { border-top: 1px solid var(--finance-line) !important; }
+    .transaction-entry {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr) minmax(0, auto);
+        align-items: start;
+        gap: .75rem;
+        padding: .95rem .35rem;
+        white-space: normal;
+    }
+    .transaction-icon {
+        display: grid;
+        place-items: center;
+        width: 2.25rem;
+        height: 2.25rem;
+        border-radius: 50%;
+        background: #fce8eb;
+        color: #ac2539;
+        font-weight: 700;
+    }
+    .transaction-icon.incoming { background: #e6f4ec; color: #146744; }
+    .transaction-entry :is(.transaction-description, .transaction-value) { display: grid; gap: .2rem; overflow-wrap: anywhere; }
+    .transaction-entry span:not(.transaction-icon) { color: var(--finance-muted); font-size: .78rem; }
+    .transaction-value { text-align: right; }
+    .transaction-value strong { color: #ac2539; }
+    .transaction-value .incoming { color: #146744; }
+    @media (max-width: 420px) {
+        .transaction-entry { gap: .5rem; grid-template-columns: auto minmax(0, 1.2fr) minmax(0, .85fr); }
+        .transaction-icon { width: 1.7rem; height: 1.7rem; }
+        .transaction-value strong { font-size: .82rem; }
+    }
+    .report-page :is(button, input, select):focus-visible { outline: 3px solid #8d79ee; outline-offset: 2px; }
+    .report-page [id^="kpi"], .report-page table { font-variant-numeric: tabular-nums; }
+    @media (min-width: 760px) {
+        .report-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+        .report-kpis > .balance-card, .report-kpis > .budget-card { grid-column: span 2; }
+        .report-kpis > .budget-card { justify-content: center; }
+    }
+    @media (min-width: 1100px) {
+        .project-overview {
+            grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+            grid-auto-rows: clamp(26rem, 55vh, 34rem);
+        }
+        .project-overview > :is(.budget-usage, .project-summary-panel) {
+            display: flex;
+            flex-direction: column;
+            align-self: stretch;
+            min-height: 0;
+            overflow: hidden;
+        }
+        .project-overview :is(.budget-usage-list, .project-summary-scroll) {
+            flex: 1;
+            min-height: 0;
+            max-height: none;
+            overflow: auto;
+            scrollbar-gutter: stable;
+        }
+        .project-overview :is(.budget-usage-list, .project-summary-scroll):focus-visible {
+            outline: 2px solid #8d79ee;
+            outline-offset: -2px;
+        }
+    }
+    @media (max-width: 639px) {
+        .finance-nav { width: 100%; }
+        .finance-nav button { flex-direction: column; gap: .2rem; padding: .4rem .1rem; font-size: .72rem; }
+        .finance-tools { grid-template-columns: minmax(0, 1fr) minmax(5rem, .35fr); }
+        .finance-dates { grid-column: 1 / -1; }
+    }
+}
+
+    </style>
 </head>
-<body class="flex flex-col h-screen">
+<body class="report-page flex flex-col h-screen">
 
-    <nav class="glass-nav px-3 md:px-6 py-2 flex flex-col xl:flex-row items-center justify-between no-print shrink-0 gap-2 xl:gap-4 shadow-sm">
-        <div class="flex items-center justify-between w-full xl:w-auto gap-2 shrink-0">
-            <div class="text-[15px] md:text-[20px] font-bold tracking-tight text-[#FF9500] truncate">SAENSABAI 1978</div>
-            
-            <div class="flex bg-[#e8e8ed] p-1 rounded-lg flex-1 md:flex-none justify-center">
-                <button id="tabDashboard" onclick="switchTab('dashboard')" class="px-2 md:px-3 py-1 rounded-md bg-white shadow-sm text-[#1d1d1f] text-[11px] md:text-[12px] font-semibold transition-all">สรุปงบ</button>
-                <button id="tabMonthly" onclick="switchTab('monthly')" class="px-2 md:px-3 py-1 rounded-md text-[#86868b] hover:text-[#1d1d1f] text-[11px] md:text-[12px] font-medium transition-all">รายเดือน</button>
-                <button id="tabAllProjects" onclick="switchTab('allprojects')" class="px-2 md:px-3 py-1 rounded-md text-[#86868b] hover:text-[#1d1d1f] text-[11px] md:text-[12px] font-medium transition-all">ทุกโครงการ</button>
-            </div>
-
-            <button onclick="$('#filterWrapper').slideToggle('fast');" class="xl:hidden bg-[#0071e3] text-white p-1.5 rounded-lg flex items-center justify-center shrink-0 shadow-sm">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z"></path></svg>
-            </button>
+    <header class="finance-header no-print">
+        <div class="finance-header-inner">
+            <div class="finance-brand"><span>SAENSABAI 1978</span>รายงานการเงิน</div>
+            <nav class="finance-nav" aria-label="หน้ารายงาน">
+                <button type="button" data-report-view="dashboard" aria-current="page">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z"></path></svg>
+                    <span>ภาพรวม</span>
+                </button>
+                <button type="button" data-report-view="transactions">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h12 M8 12h12 M8 18h12 M4 6h.01 M4 12h.01 M4 18h.01"></path></svg>
+                    <span>รายการทั้งหมด</span>
+                </button>
+                <button type="button" data-report-view="monthly">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v15H4z M4 10h16 M8 3v5 M16 3v5 M8 15h2 M14 15h2"></path></svg>
+                    <span>รายเดือน</span>
+                </button>
+                <button type="button" data-report-view="allprojects">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h7l2 2h9v11H3z M3 7V5h7l2 2h7v2"></path></svg>
+                    <span>รายโครงการ</span>
+                </button>
+                <button type="button" data-report-view="vehicles">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12l2-5h12l2 5v6H4z M4 12h16 M7 15h2 M15 15h2 M6 18v2 M18 18v2"></path></svg>
+                    <span>รายการรถ</span>
+                </button>
+            </nav>
         </div>
+    </header>
 
-        <div id="filterWrapper" class="hidden xl:flex flex-col xl:flex-row items-center justify-between w-full xl:w-auto gap-3 mt-2 xl:mt-0 pt-2 xl:pt-0 border-t xl:border-0 border-[#e5e5ea]">
-            <div id="filterSection" class="flex flex-col sm:flex-row flex-wrap items-center justify-center gap-2.5 md:gap-3 flex-1 w-full xl:w-auto">
-                <div class="flex items-center gap-1 w-full sm:w-auto justify-between sm:justify-start bg-white sm:bg-transparent p-1.5 sm:p-0 rounded-xl border sm:border-0 border-[#e5e5ea]">
-                    <span class="text-[11px] font-bold text-[#86868b] uppercase px-1">ปี:</span>
-                    <select id="filterYear" class="g-input-sm w-[100px] sm:w-[80px] cursor-pointer bg-transparent">
-                        <option value="all">-- ทุกปี --</option>
-                    </select>
-                </div>
-                <div class="hidden lg:block h-4 w-px bg-[#d2d2d7]"></div>
-
-                <div id="dateFilterGroup" class="flex items-center gap-1 w-full sm:w-auto justify-between sm:justify-start bg-white sm:bg-transparent p-1.5 sm:p-0 rounded-xl border sm:border-0 border-[#e5e5ea]">
-                    <span class="text-[11px] font-bold text-[#86868b] uppercase px-1">วันที่:</span>
-                    <div class="flex items-center gap-1">
-                        <input type="text" id="filterStartDate" class="g-input-sm w-[95px] md:w-24 text-center bg-transparent" placeholder="เริ่ม">
-                        <span class="text-[#86868b] text-[11px]">-</span>
-                        <input type="text" id="filterEndDate" class="g-input-sm w-[95px] md:w-24 text-center bg-transparent" placeholder="สิ้นสุด">
-                    </div>
-                </div>
-                <div id="dateFilterDivider" class="hidden lg:block h-4 w-px bg-[#d2d2d7]"></div>
-
-                <div class="flex items-center gap-1 w-full sm:w-auto justify-between sm:justify-start bg-white sm:bg-transparent p-1.5 sm:p-0 rounded-xl border sm:border-0 border-[#e5e5ea]">
-                    <span class="text-[11px] font-bold text-[#86868b] uppercase px-1">โครงการ:</span>
-                    <select id="filterProject" class="g-input-sm w-[200px] sm:w-[160px] md:w-48 cursor-pointer truncate bg-transparent">
-                        <option value="">-- แสดงทั้งหมด --</option>
-                    </select>
-                </div>
-                <div class="flex items-center justify-center gap-3 w-full sm:w-auto mt-1 sm:mt-0">
-                    <button id="toggleDateSort" type="button" class="g-input-sm flex items-center justify-center gap-1 cursor-pointer bg-white px-3 rounded-xl border border-[#e5e5ea]">
-                        <span id="sortIcon" class="text-[11px] text-[#0071e3] font-bold">↓</span><span id="sortLabel" class="text-[12px]">ใหม่ → เก่า</span>
-                    </button>
-                    <button id="resetFilters" class="text-[13px] sm:text-[11px] text-[#ff3b30] hover:text-[#d70015] font-semibold transition-colors px-2 py-1">ล้างค่า</button>
-                </div>
-            </div>
-            
-            <div class="flex gap-2 items-center justify-center shrink-0 w-full xl:w-auto border-t sm:border-0 border-[#f5f5f7] pt-2 sm:pt-0">
-                <button onclick="fetchGoogleSheetData()" class="btn-secondary py-2 px-4 rounded-full text-[13px]"><span class="hidden sm:inline">โหลดข้อมูล</span><span class="sm:hidden">🔄 โหลดข้อมูล</span></button>
-                <button onclick="exportToExcel()" class="bg-[#107c41] text-white rounded-[20px] px-4 py-[7px] text-[13px] font-medium inline-flex items-center hover:bg-[#0c5c30] transition-colors shadow-sm"><span>Excel</span></button>
-                <button onclick="exportFormalReport()" class="btn-primary py-2 px-4 rounded-full text-[13px]"><span>พิมพ์รายงาน</span></button>
-            </div>
+    <main class="finance-main">
+        <div class="finance-heading no-print">
+            <h1 id="reportPageTitle" tabindex="-1">ภาพรวมการเงิน</h1>
+            <p id="reportScope" aria-live="polite"></p>
         </div>
-    </nav>
-
-    <main class="flex-1 overflow-y-auto p-3 md:p-8 print:p-0 w-full ios-scroll">
-        
-        <div id="dashboardContainer" class="w-full mx-auto space-y-4 md:space-y-6">
-            <div class="print-hidden-section space-y-4 md:space-y-6">
-                <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-2 md:gap-4">
-                    <div class="apple-card p-2 md:p-5 text-center flex flex-col justify-center items-center h-16 md:h-28">
-                        <h3 class="text-[9px] md:text-[12px] font-semibold text-[#86868b] uppercase tracking-wider mb-0.5 line-clamp-1">งบประมาณรวม</h3>
+        <section id="reportTools" class="finance-tools no-print" hidden aria-label="เครื่องมือรายงาน">
+            <div class="finance-field">
+                <label for="filterProject">ค้นหาหน้างาน</label>
+                <select id="filterProject"><option value="">ทุกโครงการ</option></select>
+            </div>
+            <div class="finance-field">
+                <label for="filterYear">ปี</label>
+                <select id="filterYear"><option value="all">ทุกปี</option></select>
+            </div>
+            <div class="finance-dates" id="dateFilterGroup">
+                <label for="filterStartDate">ตั้งแต่<input type="text" id="filterStartDate" placeholder="วันเริ่ม"></label>
+                <label for="filterEndDate">ถึง<input type="text" id="filterEndDate" placeholder="วันสิ้นสุด"></label>
+            </div>
+            <div class="finance-actions">
+                <button type="button" id="toggleDateSort"><span id="sortIcon">↓</span> <span id="sortLabel">ใหม่ → เก่า</span></button>
+                <button type="button" id="resetFilters">ล้างตัวกรอง</button>
+                <button type="button" onclick="fetchGoogleSheetData()">โหลดข้อมูลใหม่</button>
+                <button type="button" onclick="exportFormalReport()">พิมพ์รายงาน</button>
+                <button type="button" class="finance-export" onclick="exportToExcel()">ดาวน์โหลด Excel</button>
+            </div>
+        </section>
+        <section id="dashboardContainer" class="report-panel print-hidden-section">
+            <div class="report-kpis grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-2 md:gap-4">
+                    <div class="apple-card budget-card p-2 md:p-5 text-center flex flex-col justify-center items-center h-16 md:h-28">
+                        <h3 class="text-[9px] md:text-[12px] font-semibold text-[#86868b] uppercase tracking-wider mb-0.5">งบประมาณรวมของโครงการในปีที่เลือก</h3>
+                        <p class="text-xs text-[#86868b]">รวมงานเริ่มใหม่และงานข้ามปี</p>
                         <div id="kpiTotalBudget" class="text-[14px] md:text-2xl font-bold text-[#af52de] tracking-tight">...</div>
                     </div>
                     <div class="apple-card p-2 md:p-5 text-center flex flex-col justify-center items-center h-16 md:h-28">
@@ -299,12 +700,12 @@
                         <h3 class="text-[9px] md:text-[12px] font-semibold text-[#86868b] uppercase tracking-wider mb-0.5 line-clamp-1">ยอดเงินใช้จ่ายรวม</h3>
                         <div id="kpiTotal" class="text-[14px] md:text-2xl font-bold text-[#ff3b30] tracking-tight">...</div>
                     </div>
-                    <div class="apple-card p-2 md:p-5 text-center flex flex-col justify-center items-center h-16 md:h-28 border border-[#0071e3] bg-[#f0f8ff]">
+                    <div class="apple-card balance-card p-2 md:p-5 text-center flex flex-col justify-center items-center h-16 md:h-28">
                         <h3 class="text-[9px] md:text-[12px] font-bold text-[#0071e3] uppercase tracking-wider mb-0.5 line-clamp-1">กระแสเงินสดรวม</h3>
                         <div id="kpiTotalBalance" class="text-[14px] md:text-2xl font-bold text-[#0071e3] tracking-tight">...</div>
                     </div>
                     <div class="apple-card p-2 md:p-5 text-center flex flex-col justify-center items-center h-16 md:h-28">
-                        <h3 class="text-[9px] md:text-[12px] font-semibold text-[#86868b] uppercase tracking-wider mb-0.5 line-clamp-1">จำนวนโครงการ</h3>
+                        <h3 class="text-[9px] md:text-[12px] font-semibold text-[#86868b] uppercase tracking-wider mb-0.5">งานที่เบิกครบ / งานทั้งหมด</h3>
                         <div id="kpiProjects" class="text-[14px] md:text-2xl font-bold text-[#1d1d1f] tracking-tight">-</div>
                     </div>
                     <div class="apple-card p-2 md:p-5 text-center flex flex-col justify-center items-center h-16 md:h-28">
@@ -312,23 +713,94 @@
                         <div id="kpiTransactions" class="text-[14px] md:text-2xl font-bold text-[#86868b] tracking-tight">-</div>
                     </div>
                 </div>
+            <details class="apple-card fully-paid-projects">
+                <summary>รายชื่องานที่เบิกครบแล้ว</summary>
+                <ul id="fullyPaidProjectsList"></ul>
+            </details>
+            <section class="apple-card active-projects" aria-labelledby="activeProjectsHeading">
+                <div class="active-projects-header">
+                    <h2 id="activeProjectsHeading">โครงการที่ยังไม่เสร็จ</h2>
+                    <span id="activeProjectsCount"></span>
+                </div>
+                <p>รายรับสะสมทุกปีเทียบกับงบของแต่ละโครงการ</p>
+                <ul id="activeProjectsList" aria-labelledby="activeProjectsHeading"></ul>
+            </section>
+        </section>
+        <section id="transactionsContainer" class="report-panel" hidden>
+            <div id="printHeader" class="hidden text-black font-['Tahoma']">
+                <h1 class="print-header-title">รายงานงบประมาณโครงการ</h1>
+                <table class="print-header-table">
+                    <tr><td class="print-header-label">โครงการ</td><td>: <span id="printProjectName">ทุกโครงการ</span></td></tr>
+                    <tr><td class="print-header-label">รายจ่ายรวม</td><td>: <span id="printTotalAmount">0.00</span> บาท</td></tr>
+                    <tr class="single-proj-only"><td class="print-header-label">งบประมาณ</td><td>: <span id="printBudgetAmount">0.00</span> บาท</td></tr>
+                    <tr class="single-proj-only"><td class="print-header-label">เหลืองบ</td><td>: <span id="printRemainAmount">0.00</span> บาท</td></tr>
+                </table>
+            </div>
 
-                <div class="grid grid-cols-1 xl:grid-cols-3 gap-4 md:gap-6">
-                    <div class="apple-card p-4 md:p-6 flex flex-col min-h-[300px] xl:h-[450px] xl:col-span-1">
-                        <div class="flex justify-between items-center mb-2 md:mb-6 shrink-0">
-                            <h3 class="text-[15px] md:text-lg font-semibold text-[#1d1d1f]">การใช้จ่ายเทียบกับงบประมาณ</h3>
-                        </div>
-                        <div class="flex-1 overflow-x-auto w-full ios-scroll relative min-h-0 pt-2 pb-2">
-                            <div id="chartWrapper" class="h-[250px] md:h-full relative">
-                                <canvas id="expenseChart"></canvas>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="apple-card p-0 flex flex-col overflow-hidden min-h-[250px] xl:h-[450px] xl:col-span-2">
+            <div class="apple-card p-0 overflow-hidden" id="reportTableSection">
+                <div class="transaction-filters p-4 border-b bg-white no-print flex gap-2 overflow-x-auto ios-scroll">
+                    <button id="dtFilterAll" onclick="setTableFilter('all')" class="px-4 py-1.5 rounded-[20px] text-[13px] font-semibold bg-[#1d1d1f] text-white transition-colors shrink-0">แสดงทั้งหมด</button>
+                    <button id="dtFilterSlip" onclick="setTableFilter('slip')" class="px-4 py-1.5 rounded-[20px] text-[13px] font-semibold bg-[#e8e8ed] text-[#86868b] hover:bg-[#d2d2d7] transition-colors shrink-0">รายการมีสลิป</button>
+                    <button id="dtFilterNoSlip" onclick="setTableFilter('noslip')" class="px-4 py-1.5 rounded-[20px] text-[13px] font-semibold bg-[#e8e8ed] text-[#86868b] hover:bg-[#d2d2d7] transition-colors shrink-0">รายการไม่มีสลิป</button>
+                    <button id="dtFilterIncome" onclick="setTableFilter('income')" class="px-4 py-1.5 rounded-[20px] text-[13px] font-semibold bg-[#e8e8ed] text-[#34c759] hover:bg-[#d2d2d7] transition-colors shrink-0">เฉพาะรายรับ</button>
+                </div>
+                <div class="p-2 md:p-6 bg-white overflow-x-auto ios-scroll">
+                    <table id="detailedTable" class="w-full text-left display nowrap md:whitespace-normal" style="width:100%">
+                        <thead>
+                            <tr>
+                                <th class="text-center">วันที่</th>
+                                <th class="web-only-col text-left">โครงการ</th> 
+                                <th class="text-center">รายการ</th>
+                                <th class="text-center">จำนวนเงิน</th>
+                                <th class="text-center">หมายเหตุ</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+        <div id="monthlyContainer" hidden class="report-panel space-y-4">
+            <div id="printMonthlyHeader" class="hidden print-header-monthly text-center text-[18pt] font-bold mb-4">รายงานสรุปค่าใช้จ่ายรายเดือนแยกตามโครงการ</div>
+            <div class="apple-card p-0 overflow-hidden">
+                <div class="p-4 md:p-6 border-b border-[#f5f5f7] flex justify-between items-center bg-white shrink-0 no-print">
+                    <h3 id="monthlyTitle" class="text-[15px] md:text-lg font-semibold text-[#1d1d1f]">สรุปค่าใช้จ่ายรายเดือน</h3>
+                </div>
+                <div class="monthly-list-view no-print">
+                    <label for="monthPicker">ช่วงที่ต้องการดู</label>
+                    <select id="monthPicker"><option value="12">รวมทั้งปี</option></select>
+                    <p class="monthly-total">ยอดรวม <strong id="monthlySelectedTotal"></strong></p>
+                    <ul id="monthlyProjectList" class="monthly-project-list"></ul>
+                </div>
+                <div class="monthly-print-table p-2 md:p-6 bg-white overflow-x-auto ios-scroll">
+                    <table id="monthlyTable" class="w-full text-left display nowrap" style="width:100%">
+                        <thead>
+                            <tr id="monthlyTotalsTop" class="bg-[#f5f5f7] border-b-2 border-[#d2d2d7]"></tr>
+                            <tr>
+                                <th class="text-left">โครงการ</th>
+                                <th class="text-center">ม.ค.</th><th class="text-center">ก.พ.</th><th class="text-center">มี.ค.</th>
+                                <th class="text-center">เม.ย.</th><th class="text-center">พ.ค.</th><th class="text-center">มิ.ย.</th>
+                                <th class="text-center">ก.ค.</th><th class="text-center">ส.ค.</th><th class="text-center">ก.ย.</th>
+                                <th class="text-center">ต.ค.</th><th class="text-center">พ.ย.</th><th class="text-center">ธ.ค.</th>
+                                <th class="text-right text-[#FF9500]">รวมทั้งปี</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        <section id="projectsContainer" class="report-panel space-y-4" hidden>
+            <div class="project-overview no-print">
+                    <section class="apple-card budget-usage" aria-labelledby="budgetUsageHeading">
+                        <h2 id="budgetUsageHeading">การใช้จ่ายเทียบงบประมาณ</h2>
+                        <ul id="budgetUsageList" class="budget-usage-list" tabindex="0" aria-labelledby="budgetUsageHeading"></ul>
+                    </section>
+                    <div class="apple-card project-summary-panel p-0 overflow-hidden">
                         <div class="p-4 md:p-6 border-b border-[#f5f5f7] flex justify-between items-center bg-white shrink-0">
-                            <h3 class="text-[15px] md:text-lg font-semibold text-[#1d1d1f]">สรุปงบประมาณและแยกประเภทรายจ่าย</h3>
+                            <h3 id="projectSummaryHeading" class="text-[15px] md:text-lg font-semibold text-[#1d1d1f]">สรุปงบประมาณและแยกประเภทรายจ่าย</h3>
                         </div>
-                        <div class="px-2 pb-2 flex-1 overflow-auto bg-white ios-scroll">
+                        <div class="project-summary-scroll px-2 pb-2 bg-white" tabindex="0" role="region" aria-labelledby="projectSummaryHeading">
                             <table id="summaryTable" class="w-full text-left display nowrap md:whitespace-normal" style="width:100%">
                                 <thead>
                                     <tr>
@@ -347,69 +819,23 @@
                         </div>
                     </div>
                 </div>
-            </div>
-
-            <div id="printHeader" class="hidden text-black font-['Tahoma']">
-                <h1 class="print-header-title">รายงานงบประมาณโครงการ</h1>
-                <table class="print-header-table">
-                    <tr><td class="print-header-label">โครงการ</td><td>: <span id="printProjectName">ทุกโครงการ</span></td></tr>
-                    <tr><td class="print-header-label">รายจ่ายรวม</td><td>: <span id="printTotalAmount">0.00</span> บาท</td></tr>
-                    <tr class="single-proj-only"><td class="print-header-label">งบประมาณ</td><td>: <span id="printBudgetAmount">0.00</span> บาท</td></tr>
-                    <tr class="single-proj-only"><td class="print-header-label">เหลืองบ</td><td>: <span id="printRemainAmount">0.00</span> บาท</td></tr>
-                </table>
-            </div>
-
-            <div class="apple-card p-0 overflow-hidden" id="reportTableSection">
-                <div class="p-4 border-b border-[#f5f5f7] bg-white no-print flex gap-2 overflow-x-auto ios-scroll">
-                    <button id="dtFilterAll" onclick="setTableFilter('all')" class="px-4 py-1.5 rounded-[20px] text-[13px] font-semibold bg-[#1d1d1f] text-white transition-colors shrink-0">แสดงทั้งหมด</button>
-                    <button id="dtFilterSlip" onclick="setTableFilter('slip')" class="px-4 py-1.5 rounded-[20px] text-[13px] font-semibold bg-[#e8e8ed] text-[#86868b] hover:bg-[#d2d2d7] transition-colors shrink-0">รายการมีสลิป</button>
-                    <button id="dtFilterNoSlip" onclick="setTableFilter('noslip')" class="px-4 py-1.5 rounded-[20px] text-[13px] font-semibold bg-[#e8e8ed] text-[#86868b] hover:bg-[#d2d2d7] transition-colors shrink-0">รายการไม่มีสลิป</button>
-                    <button id="dtFilterIncome" onclick="setTableFilter('income')" class="px-4 py-1.5 rounded-[20px] text-[13px] font-semibold bg-[#e8e8ed] text-[#34c759] hover:bg-[#d2d2d7] transition-colors shrink-0">เฉพาะรายรับ</button>
+            <div id="allProjectsContainer" class="space-y-4"></div>
+        </section>
+        <section id="vehiclesContainer" class="vehicle-panel no-print" hidden aria-label="รายการรถ">
+            <details class="vehicle-data-tools">
+                <summary>จัดการข้อมูลรถ</summary>
+                <div class="vehicle-source">
+                    <label>เปิดไฟล์ CSV <input id="vehicleSourceFile" type="file" accept=".csv,text/csv"></label>
                 </div>
-                <div class="p-2 md:p-6 bg-white overflow-x-auto ios-scroll">
-                    <table id="detailedTable" class="w-full text-left display nowrap md:whitespace-normal" style="width:100%">
-                        <thead>
-                            <tr>
-                                <th class="text-center">วันที่</th>
-                                <th class="web-only-col text-left">โครงการ</th> 
-                                <th class="text-center">รายละเอียด</th>
-                                <th class="text-center">จำนวนเงิน</th>
-                                <th class="text-center">หมายเหตุ</th>
-                            </tr>
-                        </thead>
-                        <tbody></tbody>
-                    </table>
-                </div>
+            </details>
+            <p id="vehicleStatus" role="status">เปิด CSV จากชีตรถเพื่อดูข้อมูลในรายงานนี้</p>
+            <div id="vehicleBrowser" hidden>
+                <button type="button" id="vehicleBack" class="vehicle-back" hidden></button>
+                <h2 id="vehicleStageTitle" class="vehicle-stage-title" tabindex="-1">ประเภทรถ</h2>
+                <div id="vehicleCards" class="vehicle-cards"></div>
+                <div id="vehicleHistory" class="apple-card vehicle-history" hidden></div>
             </div>
-        </div>
-
-        <div id="monthlyContainer" class="hidden w-full mx-auto space-y-4 md:space-y-8">
-            <div id="printMonthlyHeader" class="hidden print-header-monthly text-center text-[18pt] font-bold mb-4">รายงานสรุปค่าใช้จ่ายรายเดือนแยกตามโครงการ</div>
-            <div class="apple-card p-0 overflow-hidden">
-                <div class="p-4 md:p-6 border-b border-[#f5f5f7] flex justify-between items-center bg-white shrink-0 no-print">
-                    <h3 id="monthlyTitle" class="text-[15px] md:text-lg font-semibold text-[#1d1d1f]">สรุปค่าใช้จ่ายรายเดือน</h3>
-                </div>
-                <div class="p-2 md:p-6 bg-white overflow-x-auto ios-scroll">
-                    <table id="monthlyTable" class="w-full text-left display nowrap" style="width:100%">
-                        <thead>
-                            <tr id="monthlyTotalsTop" class="bg-[#f5f5f7] border-b-2 border-[#d2d2d7]"></tr>
-                            <tr>
-                                <th class="text-left">โครงการ</th>
-                                <th class="text-center">ม.ค.</th><th class="text-center">ก.พ.</th><th class="text-center">มี.ค.</th>
-                                <th class="text-center">เม.ย.</th><th class="text-center">พ.ค.</th><th class="text-center">มิ.ย.</th>
-                                <th class="text-center">ก.ค.</th><th class="text-center">ส.ค.</th><th class="text-center">ก.ย.</th>
-                                <th class="text-center">ต.ค.</th><th class="text-center">พ.ย.</th><th class="text-center">ธ.ค.</th>
-                                <th class="text-right text-[#FF9500]">รวมทั้งปี</th>
-                            </tr>
-                        </thead>
-                        <tbody></tbody>
-                    </table>
-                </div>
-            </div>
-        </div>
-
-        <div id="allProjectsContainer" class="hidden w-full mx-auto space-y-4 md:space-y-6"></div>
-
+        </section>
     </main>
 
     <script>
@@ -425,15 +851,12 @@
         
         let summaryTableInstance = null;
         let detailedTableInstance = null;
-        let monthlyTableInstance = null;
-        let chartInstance = null;
+
         
         let dateSortAsc = false;
         
-        const themeColors = ['#60A5FA', '#34D399', '#FBBF24', '#F87171', '#A78BFA', '#38BDF8', '#FB7185', '#2DD4BF', '#FB923C', '#818CF8', '#A3E635', '#F472B6'];
 
         $(document).ready(function() {
-            Chart.register(ChartDataLabels);
             
             fetchGoogleSheetData();
 
@@ -474,26 +897,203 @@
             });
         });
 
-        function switchTab(tabName) {
-            currentView = tabName;
-            $('#dashboardContainer, #monthlyContainer, #allProjectsContainer').hide();
-            $('#tabDashboard, #tabMonthly, #tabAllProjects').removeClass('bg-white shadow-sm text-[#1d1d1f]').addClass('text-[#86868b]');
-            
-            if (tabName === 'dashboard') {
-                $('#dashboardContainer').fadeIn();
-                $('#tabDashboard').removeClass('text-[#86868b]').addClass('bg-white shadow-sm text-[#1d1d1f]');
-                $('#dateFilterGroup, #dateFilterDivider, #toggleDateSort').show();
-            } else if (tabName === 'monthly') {
-                $('#monthlyContainer').fadeIn();
-                $('#tabMonthly').removeClass('text-[#86868b]').addClass('bg-white shadow-sm text-[#1d1d1f]');
-                $('#dateFilterGroup, #dateFilterDivider, #toggleDateSort').hide();
-                generateMonthlyTable();
-            } else if (tabName === 'allprojects') {
-                $('#allProjectsContainer').fadeIn();
-                $('#tabAllProjects').removeClass('text-[#86868b]').addClass('bg-white shadow-sm text-[#1d1d1f]');
-                $('#dateFilterGroup, #dateFilterDivider, #toggleDateSort').hide();
-                generateAllProjectsReport();
+        const reportViews = {
+            dashboard: ['dashboardContainer', 'ภาพรวมการเงิน'],
+            transactions: ['transactionsContainer', 'รายการทั้งหมด'],
+            monthly: ['monthlyContainer', 'ค่าใช้จ่ายรายเดือน'],
+            allprojects: ['projectsContainer', 'ตัวเลขรายโครงการ'],
+            vehicles: ['vehiclesContainer', 'รายการรถ']
+        };
+
+        function readVehicleRows(csv) {
+            const columns = [
+                ['ประเภท', 'ประเภทรถ'], ['ทะเบียน', 'ทะเบียนรถ'], ['ยี่ห้อ'],
+                ['วันเดือนปี', 'วันที่ซ่อม'], ['รายการ', 'รายการซ่อม'],
+                ['ยอดชำระ', 'ค่าซ่อม (บาท)'], ['หมายเหตุ']
+            ];
+            const parsed = Papa.parse(csv, { header: true, skipEmptyLines: 'greedy', transformHeader: value => value.trim() });
+            const headers = columns.map(names => names.find(name => parsed.meta.fields?.includes(name)));
+            if (parsed.errors.length || headers.some(name => !name)) {
+                throw new Error('Invalid vehicle columns');
             }
+            return parsed.data.map(row => {
+                const [type, plate, brand, date, details, cost, note] = headers.map(header => String(row[header] ?? '').trim());
+                const amount = cost ? Number(cost.replace(/,/g, '')) : null;
+                const driver = String(row['คนขับ'] ?? '').trim();
+                return { type, plate, brand, date, details, amount: Number.isFinite(amount) ? amount : null, note, driver };
+            });
+        }
+
+        const vehicleCards = document.getElementById('vehicleCards');
+        const vehicleBack = document.getElementById('vehicleBack');
+        const vehicleStageTitle = document.getElementById('vehicleStageTitle');
+        const vehicleHistory = document.getElementById('vehicleHistory');
+        const vehicleStatus = document.getElementById('vehicleStatus');
+        let vehicleRows = [];
+        const vehicleKey = row => row.plate || row.note.match(/^ชื่อเรียก:\s*([^·|]+)/)?.[1].trim() || '';
+
+        function setVehicleRows(rows) {
+            vehicleRows = rows.filter(row => row.type && vehicleKey(row));
+            document.getElementById('vehicleBrowser').hidden = vehicleRows.length === 0;
+            showVehicleTypes(false);
+            return vehicleRows.length > 0;
+        }
+
+        function setVehicleStage(title, backLabel, backAction, focus = true) {
+            vehicleStageTitle.textContent = title;
+            vehicleBack.hidden = !backAction;
+            vehicleBack.textContent = backLabel;
+            vehicleBack.onclick = backAction;
+            vehicleCards.replaceChildren();
+            vehicleCards.hidden = false;
+            vehicleHistory.replaceChildren();
+            vehicleHistory.hidden = true;
+            if (focus) vehicleStageTitle.focus();
+        }
+
+        function vehicleCard(title, subtitle, action) {
+            const card = document.createElement('button');
+            card.type = 'button';
+            card.className = 'vehicle-card';
+            const name = document.createElement('strong');
+            const caption = document.createElement('span');
+            name.textContent = title;
+            caption.textContent = subtitle;
+            card.append(name, caption);
+            card.addEventListener('click', action);
+            return card;
+        }
+
+        function showVehicleTypes(focus = true) {
+            setVehicleStage('ประเภทรถ', '', null, focus);
+            const types = new Map();
+            for (const row of vehicleRows) {
+                if (!types.has(row.type)) types.set(row.type, new Set());
+                types.get(row.type).add(vehicleKey(row));
+            }
+            for (const [type, vehicles] of [...types].sort((a, b) => a[0].localeCompare(b[0], 'th'))) {
+                vehicleCards.append(vehicleCard(type, vehicles.size + ' คัน', () => showVehicleChoices(type)));
+            }
+        }
+
+        function showVehicleChoices(type) {
+            setVehicleStage(type, '← ประเภทรถ', () => showVehicleTypes());
+            const vehicles = new Map();
+            for (const row of vehicleRows) {
+                if (row.type !== type) continue;
+                const key = vehicleKey(row);
+                if (!vehicles.has(key)) vehicles.set(key, { brand: '', driver: '' });
+                const vehicle = vehicles.get(key);
+                if (row.brand) vehicle.brand = row.brand;
+                if ('currentDriver' in row) vehicle.driver = row.currentDriver;
+                else if (row.driver) vehicle.driver = row.driver;
+            }
+            for (const [key, {brand, driver}] of [...vehicles].sort((a, b) => a[0].localeCompare(b[0], 'th'))) {
+                const metadata = [brand, driver ? 'คนขับ ' + driver : ''].filter(Boolean).join(' · ');
+                vehicleCards.append(vehicleCard(key, metadata, () => showVehicleHistory(type, key, brand)));
+            }
+        }
+
+        document.getElementById('vehicleSourceFile').addEventListener('change', async event => {
+            const file = event.target.files[0];
+            if (!file) return;
+            try {
+                const hasVehicles = setVehicleRows(readVehicleRows(await file.text()));
+                vehicleStatus.textContent = hasVehicles ? 'แสดงข้อมูลจากไฟล์ CSV ที่เลือก' : 'ยังไม่มีแถวที่ระบุประเภทรถและทะเบียนหรือชื่อเรียก';
+            } catch {
+                vehicleStatus.textContent = 'อ่านไฟล์นี้ไม่ได้ กรุณาใช้ CSV จากแท็บประวัติซ่อม';
+            } finally {
+                event.target.value = '';
+            }
+        });
+
+        function showVehicleHistory(type, key, brand) {
+            setVehicleStage(brand ? key + ' · ' + brand : key, '← ' + type, () => showVehicleChoices(type));
+            vehicleCards.hidden = true;
+            vehicleHistory.hidden = false;
+            const repairs = vehicleRows.filter(row => row.type === type && vehicleKey(row) === key && row.details);
+            repairs.sort((a, b) => (parseDateStr(b.date) || 0) - (parseDateStr(a.date) || 0));
+            const money = new Intl.NumberFormat('th-TH', { style: 'currency', currency: 'THB' });
+            const title = document.createElement('h2');
+            title.textContent = 'ประวัติซ่อม';
+            const total = document.createElement('p');
+            total.textContent = repairs.length
+                ? repairs.length + ' รายการ · ค่าซ่อมรวม ' + money.format(repairs.reduce((sum, row) => sum + (row.amount ?? 0), 0))
+                : 'ยังไม่มีรายการซ่อม';
+            vehicleHistory.append(title, total);
+            const list = document.createElement('ul');
+            for (const row of repairs) {
+                const entry = document.createElement('li');
+                const description = document.createElement('div');
+                const detail = document.createElement('strong');
+                const meta = document.createElement('small');
+                const amount = document.createElement('strong');
+                detail.textContent = row.details;
+                meta.textContent = [row.date, row.driver ? 'คนขับ ' + row.driver : '', row.note].filter(Boolean).join(' · ');
+                amount.textContent = row.amount === null ? 'ไม่ระบุยอด' : money.format(row.amount);
+                description.append(detail, meta);
+                entry.append(description, amount);
+                list.append(entry);
+            }
+            vehicleHistory.append(list);
+        }
+
+        let overviewFilters;
+        const projectDetailFilterIds = ['filterProject', 'filterYear', 'filterStartDate', 'filterEndDate'];
+
+        function setProjectDetailFilters(values) {
+            projectDetailFilterIds.forEach((id, index) => {
+                const control = document.getElementById(id);
+                if (control._flatpickr) control._flatpickr.setDate(values[index], false);
+                else control.value = values[index];
+            });
+        }
+
+        function openActiveProject(name) {
+            overviewFilters = projectDetailFilterIds.map(id => document.getElementById(id).value);
+            setProjectDetailFilters([name, 'all', '', '']);
+            switchTab('allprojects');
+        }
+
+        function switchTab(tabName) {
+            if (tabName === 'dashboard' && overviewFilters) {
+                setProjectDetailFilters(overviewFilters);
+                overviewFilters = undefined;
+            }
+            currentView = tabName;
+            for (const [view, [panelId]] of Object.entries(reportViews)) {
+                document.getElementById(panelId).hidden = view !== tabName;
+                const button = document.querySelector(`[data-report-view="${view}"]`);
+                if (view === tabName) button.setAttribute('aria-current', 'page');
+                else button.removeAttribute('aria-current');
+            }
+            document.getElementById('reportTools').hidden = tabName === 'dashboard' || tabName === 'vehicles';
+            $('#toggleDateSort').toggle(tabName === 'transactions');
+            $('#reportPageTitle').text(reportViews[tabName][1]).trigger('focus');
+            if (tabName === 'vehicles') {
+                document.getElementById('reportScope').textContent = 'ทะเบียนรถและประวัติซ่อม';
+                return;
+            }
+
+            if (tabName === 'transactions') {
+                dateSortAsc = false;
+                $('#sortIcon').text('↓');
+                $('#sortLabel').text('ใหม่ → เก่า');
+                setTableFilter('all');
+                detailedTableInstance?.search('');
+            }
+            applyGlobalFilters();
+            if (tabName === 'transactions') detailedTableInstance?.columns.adjust();
+            if (tabName === 'allprojects') {
+                summaryTableInstance?.columns.adjust();
+            }
+        }
+
+        document.querySelectorAll('[data-report-view]').forEach(button => {
+            button.addEventListener('click', () => switchTab(button.dataset.reportView));
+        });
+        if (location.hash === '#vehicles') {
+            document.addEventListener('DOMContentLoaded', () => switchTab('vehicles'), { once: true });
         }
 
         function setTableFilter(filterType) {
@@ -526,6 +1126,31 @@
             return new Date(year, month, day);
         }
 
+        function parseProjectBudgets(rows) {
+            const budgets = Object.create(null);
+            if (rows && rows.length > 0) {
+                for (let i = 1; i < rows.length; i++) {
+                    let pName = String(rows[i][0] || '').trim();
+                    let pBudgetRaw = String(rows[i][1] || '').replace(/,/g, '').trim();
+                
+                    let sDate = rows[i].length > 5 ? String(rows[i][5] || '').trim() : '';
+                    let eDate = rows[i].length > 6 ? String(rows[i][6] || '').trim() : '';
+                    let subDate = rows[i].length > 7 ? String(rows[i][7] || '').trim() : '';
+
+                    if (pName && pName !== 'ชื่อโครงการ' && !pName.includes('ตารางที่') && !pName.startsWith('ID-')) {
+                        let pBudget = parseFloat(pBudgetRaw);
+                        budgets[pName] = {
+                            budget: isNaN(pBudget) ? null : pBudget,
+                            startDate: sDate,
+                            endDate: eDate,
+                            submitDate: subDate
+                        };
+                    }
+                }
+            }
+            return budgets;
+        }
+
         function fetchGoogleSheetData() {
             $('#kpiTotalBudget, #kpiTotal, #kpiTotalIncome, #kpiTotalBalance, #sum-total').text('กำลังโหลด...');
             $('#kpiProjects, #kpiTransactions').text('-');
@@ -534,27 +1159,7 @@
             Papa.parse(projectSheetUrl, {
                 download: true, header: false, skipEmptyLines: true,
                 complete: function(projResults) {
-                    projectBudgets = {};
-                    if (projResults.data && projResults.data.length > 0) {
-                        for (let i = 1; i < projResults.data.length; i++) {
-                            let pName = String(projResults.data[i][0] || '').trim();
-                            let pBudgetRaw = String(projResults.data[i][1] || '').replace(/,/g, '').trim();
-                            
-                            let sDate = projResults.data[i].length > 5 ? String(projResults.data[i][5] || '').trim() : '';
-                            let eDate = projResults.data[i].length > 6 ? String(projResults.data[i][6] || '').trim() : '';
-                            let subDate = projResults.data[i].length > 7 ? String(projResults.data[i][7] || '').trim() : '';
-
-                            if (pName && pName !== 'ชื่อโครงการ' && !pName.includes('ตารางที่') && !pName.startsWith('ID-')) {
-                                let pBudget = parseFloat(pBudgetRaw);
-                                projectBudgets[pName] = {
-                                    budget: isNaN(pBudget) ? null : pBudget,
-                                    startDate: sDate,
-                                    endDate: eDate,
-                                    submitDate: subDate
-                                };
-                            }
-                        }
-                    }
+                    projectBudgets = parseProjectBudgets(projResults.data);
                     fetchTransactionData();
                 },
                 error: function() { fetchTransactionData(); }
@@ -628,14 +1233,16 @@
                 });
             }
 
-            const uniqueYears = [...new Set(rawData.map(item => item.dateObj ? item.dateObj.getFullYear().toString() : null).filter(Boolean))].sort((a,b) => b - a);
+            const currentYearStr = new Date().getFullYear().toString();
+            const uniqueYears = [...new Set([currentYearStr, ...rawData
+                .filter(item => item.dateObj && Number.isFinite(item.dateObj.getTime()))
+                .map(item => item.dateObj.getFullYear().toString())])].sort((a,b) => b - a);
             
             const yearFilter = document.getElementById('filterYear');
             const currentSelectedYear = yearFilter.value;
             yearFilter.innerHTML = '<option value="all">-- ทุกปี --</option>';
             uniqueYears.forEach(year => yearFilter.appendChild(new Option(year, year)));
             
-            let currentYearStr = new Date().getFullYear().toString();
             if (currentSelectedYear && currentSelectedYear !== 'all' && uniqueYears.includes(currentSelectedYear)) {
                 yearFilter.value = currentSelectedYear;
             } else if (uniqueYears.includes(currentYearStr)) {
@@ -676,19 +1283,168 @@
             });
 
             filteredData.sort((a, b) => {
-                if(!a.dateObj) return 1; if(!b.dateObj) return -1;
-                let diff = a.dateObj - b.dateObj;
+                const aDay = Number(a.dateObj || NaN);
+                const bDay = Number(b.dateObj || NaN);
+                if (!Number.isFinite(aDay)) return Number.isFinite(bDay) ? 1 : 0;
+                if (!Number.isFinite(bDay)) return -1;
+                let diff = aDay - bDay;
+                if (diff === 0 && currentView === 'transactions') {
+                    const aTime = Number(a.exactDateTime || NaN);
+                    const bTime = Number(b.exactDateTime || NaN);
+                    diff = (Number.isFinite(aTime) ? aTime : aDay) -
+                        (Number.isFinite(bTime) ? bTime : bDay) || a.id - b.id;
+                }
                 return dateSortAsc ? diff : -diff;
             });
 
             currentFilteredData = filteredData;
+            const scopeProject = projectVal || 'ทุกโครงการ';
+            const scopeYear = yearVal === 'all' ? 'ทุกปี' : yearVal;
+            const scopeDates = startDateVal || endDateVal
+                ? ' · ' + (startDateVal || 'วันแรก') + ' ถึง ' + (endDateVal || 'ล่าสุด')
+                : '';
+            if (currentView !== 'vehicles') document.getElementById('reportScope').textContent = scopeProject + ' · ' + scopeYear + scopeDates;
             updateDashboards(filteredData);
+            if (currentView === 'dashboard') {
+                const receivedTotals = accumulateProjectIncome(rawData);
+                renderYearProjectMetrics(filteredData, receivedTotals, yearVal, projectVal);
+                renderActiveProjects(projectVal, receivedTotals);
+            }
             
             if (currentView === 'monthly') {
                 generateMonthlyTable();
             } else if (currentView === 'allprojects') {
                 generateAllProjectsReport();
             }
+        }
+
+        function accumulateProjectIncome(data) {
+            const income = new Map();
+            for (const item of data) {
+                if (item.slipType === 'รายรับ') {
+                    income.set(item.project, (income.get(item.project) || 0) + item.amount);
+                }
+            }
+            return income;
+        }
+
+        function isFullyPaid(received, budget) {
+            return budget > 0 && Math.round(received * 100) >= Math.round(budget * 100);
+        }
+
+        function sumProjectBudgetsForYear(year, selectedProject, now = new Date()) {
+            const yearsWithActivity = new Map();
+            for (const item of rawData) {
+                const activityYear = item.dateObj?.getFullYear();
+                if (!Number.isFinite(activityYear)) continue;
+                if (!yearsWithActivity.has(item.project)) yearsWithActivity.set(item.project, new Set());
+                yearsWithActivity.get(item.project).add(activityYear);
+            }
+            const dateYear = value => parseDateStr(value)?.getFullYear();
+            let total = 0;
+            for (const [name, project] of Object.entries(projectBudgets)) {
+                if (!(project.budget > 0) || (selectedProject && name !== selectedProject)) continue;
+                if (year === 'all') {
+                    total += project.budget;
+                    continue;
+                }
+                const selectedYear = Number(year);
+                const startYear = dateYear(project.startDate);
+                const submittedYear = dateYear(project.submitDate);
+                const dueYear = dateYear(project.endDate);
+                if (Number.isFinite(submittedYear) && submittedYear < selectedYear) continue;
+                const activity = yearsWithActivity.get(name);
+                const firstKnownYear = Number.isFinite(startYear) ? startYear
+                    : activity?.size ? Math.min(...activity) : (submittedYear || dueYear);
+                if (!Number.isFinite(firstKnownYear) || firstKnownYear > selectedYear) continue;
+                const lastYear = Number.isFinite(submittedYear) ? submittedYear
+                    : Math.max(firstKnownYear, Number.isFinite(dueYear) ? dueYear : firstKnownYear, now.getFullYear());
+                if (selectedYear <= lastYear) total += project.budget;
+            }
+            return total;
+        }
+
+        function renderYearProjectMetrics(data, receivedTotals, year, selectedProject) {
+            const datedRows = data.filter(item => item.dateObj && Number.isFinite(item.dateObj.getTime()));
+            const budget = sumProjectBudgetsForYear(year, selectedProject);
+            const jobs = [...new Set(datedRows.map(item => item.project))].filter(name => name.trim().startsWith('งาน'));
+            const paid = jobs.filter(name => isFullyPaid(receivedTotals.get(name) || 0, projectBudgets[name]?.budget))
+                .sort((a, b) => a.localeCompare(b, 'th'));
+            const money = new Intl.NumberFormat('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            document.getElementById('kpiTotalBudget').textContent = money.format(budget);
+            document.getElementById('kpiProjects').textContent = paid.length + '/' + jobs.length;
+            const list = document.getElementById('fullyPaidProjectsList');
+            list.replaceChildren();
+            for (const name of paid) {
+                const row = document.createElement('li');
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.textContent = name;
+                button.addEventListener('click', () => openActiveProject(name));
+                row.append(button);
+                list.append(row);
+            }
+            if (!paid.length) {
+                const empty = document.createElement('li');
+                empty.textContent = 'ไม่มีงานที่เบิกครบในช่วงที่เลือก';
+                list.append(empty);
+            }
+        }
+
+        function renderActiveProjects(selectedProject, income, now = new Date()) {
+            const list = document.getElementById('activeProjectsList');
+            const count = document.getElementById('activeProjectsCount');
+            const dayMs = 86400000;
+            const today = new Intl.DateTimeFormat('en', {
+                timeZone: 'Asia/Bangkok', year: 'numeric', month: 'numeric', day: 'numeric'
+            }).formatToParts(now);
+            const part = type => Number(today.find(value => value.type === type).value);
+            const todayMs = Date.UTC(part('year'), part('month') - 1, part('day'));
+            const projects = Object.entries(projectBudgets)
+                .filter(([name, project]) => project.budget > 0 && (!selectedProject || selectedProject === name) &&
+                    (!project.submitDate || project.submitDate === '-'))
+                .map(([name, project]) => {
+                    const due = parseDateStr(project.endDate);
+                    const days = due && Number.isFinite(due.getTime())
+                        ? (Date.UTC(due.getFullYear(), due.getMonth(), due.getDate()) - todayMs) / dayMs
+                        : null;
+                    return { name, budget: project.budget, due, days, received: income.get(name) || 0 };
+                })
+                .sort((a, b) => (a.days ?? Infinity) - (b.days ?? Infinity) || a.name.localeCompare(b.name, 'th'));
+
+            const dateFormat = new Intl.DateTimeFormat('th-TH-u-ca-gregory', { dateStyle: 'medium' });
+            const money = new Intl.NumberFormat('th-TH', { style: 'currency', currency: 'THB' });
+            const percentage = new Intl.NumberFormat('th-TH', { style: 'percent', maximumFractionDigits: 2 });
+            list.replaceChildren();
+            count.textContent = projects.length + ' โครงการ';
+            const element = (tag, text, className = '') => {
+                const node = document.createElement(tag);
+                node.textContent = text;
+                node.className = className;
+                return node;
+            };
+            for (const { name, budget, due, days, received } of projects) {
+                const row = element('li', '');
+                const card = element('button', '', 'active-project-card');
+                card.type = 'button';
+                card.addEventListener('click', () => openActiveProject(name));
+                const info = element('span', '', 'active-project-info');
+                info.append(element('strong', name), element('small', days === null
+                    ? 'ไม่ระบุวันส่งงาน' : 'กำหนดส่ง ' + dateFormat.format(due)));
+                const deadline = days === null ? '—' : days < 0 ? 'เกินกำหนด ' + Math.abs(days) + ' วัน'
+                    : days === 0 ? 'ครบกำหนดวันนี้' : 'เหลือ ' + days + ' วัน';
+                const revenue = element('span', '', 'active-project-revenue');
+                revenue.append(
+                    element('strong', isFullyPaid(received, budget) ? 'เบิกครบแล้ว · ' + percentage.format(received / budget)
+                        : 'รับแล้ว ' + percentage.format(received / budget)),
+                    element('small', money.format(received) + ' / ' + money.format(budget))
+                );
+                card.append(info, element('span', deadline, days !== null && days <= 0 ? 'deadline-alert' : ''),
+                    revenue, element('span', 'ดูรายละเอียด →', 'active-project-link'));
+                row.append(card);
+                list.append(row);
+            }
+            if (projects.length === 0) list.append(element('li', 'ไม่พบโครงการที่ยังไม่เสร็จและระบุงบไว้'));
         }
 
         function toggleMobileSummary(index) {
@@ -744,7 +1500,6 @@
             $('#kpiTotalIncome').text(totalIncomeKPI.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
             $('#kpiTotalBalance').text((totalIncomeKPI - totalAmountKPI).toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
             
-            $('#kpiProjects').text([...new Set(data.map(item => item.project))].length.toLocaleString('th-TH'));
             $('#kpiTransactions').text(data.length.toLocaleString('th-TH'));
 
             const projectArray = Object.keys(projectStats).map(proj => ({ 
@@ -755,83 +1510,7 @@
                 sumIncome: projectStats[proj].sumIncome 
             })).sort((a, b) => b.sumExpenseTotal - a.sumExpenseTotal);
 
-            let sumBudget = 0;
-            projectArray.forEach(p => { 
-                let bVal = projectBudgets[p.name]?.budget;
-                if (bVal) sumBudget += bVal; 
-            });
-            $('#kpiTotalBudget').text(sumBudget > 0 ? sumBudget.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '-');
-
-            let budgetedProjects = projectArray.filter(p => projectBudgets[p.name]?.budget != null && projectBudgets[p.name]?.budget > 0);
-            let chartLabels = budgetedProjects.map(p => p.name);
-            let chartData = budgetedProjects.map(p => ((p.sumExpenseTotal / projectBudgets[p.name].budget) * 100).toFixed(2));
-            let barColors = budgetedProjects.map((_, i) => themeColors[i % themeColors.length]);
-
-            const chartWrapper = document.getElementById('chartWrapper');
-            if (window.innerWidth < 1024) {
-                const minCalculatedWidth = Math.max(850, chartLabels.length * 60);
-                chartWrapper.style.width = minCalculatedWidth + 'px';
-            } else {
-                chartWrapper.style.width = '100%';
-            }
-
-            if (chartInstance) chartInstance.destroy();
-            chartInstance = new Chart(document.getElementById('expenseChart').getContext('2d'), {
-                type: 'bar', 
-                data: { 
-                    labels: chartLabels, 
-                    datasets: [{ 
-                        data: chartData, 
-                        backgroundColor: barColors, 
-                        borderRadius: 6, 
-                        borderWidth: 0
-                    }] 
-                },
-                options: {
-                    responsive: true, 
-                    maintainAspectRatio: false,
-                    plugins: {
-                        legend: { display: false }, 
-                        datalabels: { 
-                            color: '#1d1d1f', 
-                            anchor: 'end',
-                            align: 'top',
-                            formatter: (value) => value + "%", 
-                            font: { family: '-apple-system', size: 11, weight: 'bold' } 
-                        },
-                        tooltip: { 
-                            backgroundColor: 'rgba(29,29,31,0.9)', padding: 12, cornerRadius: 8, 
-                            callbacks: { 
-                                label: (c) => {
-                                    let projName = c.label;
-                                    let pData = budgetedProjects.find(p => p.name === projName);
-                                    let budget = projectBudgets[projName].budget;
-                                    let used = pData ? pData.sumExpenseTotal : 0;
-                                    return ` ใช้ไปรวม: ${c.raw}% (${used.toLocaleString('th-TH', {minimumFractionDigits: 2})} / ${budget.toLocaleString('th-TH', {minimumFractionDigits: 2})} บ.)`;
-                                } 
-                            } 
-                        }
-                    },
-                    scales: {
-                        y: {
-                            beginAtZero: true,
-                            grace: '15%', 
-                            ticks: {
-                                callback: function(value) { return value + "%"; },
-                                font: { family: '-apple-system', size: 10 }
-                            }
-                        },
-                        x: {
-                            ticks: { 
-                                font: { family: '-apple-system', size: 11, weight: '500' },
-                                maxRotation: 45, 
-                                minRotation: 15
-                            }
-                        }
-                    },
-                    layout: { padding: { top: 24, bottom: 25 } }
-                }
-            });
+            renderBudgetUsage(projectArray);
 
             if (summaryTableInstance) { summaryTableInstance.clear(); } 
             else { 
@@ -844,7 +1523,7 @@
                 }); 
             }
 
-            projectArray.forEach((p, idx) => {
+            projectArray.forEach(p => {
                 let projInfo = projectBudgets[p.name] || {};
                 let budget = projInfo.budget;
                 let sDate = projInfo.startDate || '-';
@@ -917,13 +1596,13 @@
                 let sortStr = String(sortKey).padStart(8, '0');
 
                 let dateDisplayDesktop = (sDate === '-' && eDate === '-') ? '' : 
-                    `<div class="text-[11px] mt-0.5 whitespace-nowrap"><span class="text-[#86868b]">เริ่ม: ${sDate} - สิ้นสุด: ${eDate}</span> <span class="font-bold ml-1 ${colorClass}">${remDaysStr}</span></div>`;
+                    `<div class="text-[11px] mt-0.5 whitespace-nowrap"><span class="text-[#86868b]">เริ่ม: ${escapeHtml(sDate)} - สิ้นสุด: ${escapeHtml(eDate)}</span> <span class="font-bold ml-1 ${colorClass}">${remDaysStr}</span></div>`;
                 
                 let dateDisplayMobile = (sDate === '-' && eDate === '-') ? '' :
                     `<div class="flex justify-between items-start border-b border-dashed border-[#e5e5ea] pb-2 mb-2">
                         <span class="text-[#86868b]">ระยะเวลา:</span>
                         <div class="text-right">
-                            <span class="font-medium text-[#1d1d1f] block text-[12px]">${sDate} - ${eDate}</span>
+                            <span class="font-medium text-[#1d1d1f] block text-[12px]">${escapeHtml(sDate)} - ${escapeHtml(eDate)}</span>
                             <span class="font-bold text-[12px] ${colorClass}">${remDaysStr}</span>
                         </div>
                     </div>`;
@@ -931,49 +1610,26 @@
                 let rowContent = `
                     <span class="hidden">${sortStr}</span>
                     <div class="desktop-view-block hidden md:block w-full">
-                        <span class="font-medium text-[13px] block">${p.name}</span>
+                        <span class="font-medium text-[13px] block">${escapeHtml(p.name)}</span>
                         ${dateDisplayDesktop}
                     </div>
-                    <div class="mobile-view block md:hidden w-full bg-white border border-[#e5e5ea] rounded-xl mb-2 overflow-hidden shadow-sm">
-                        <div onclick="toggleMobileSummary(${idx})" class="p-3 flex justify-between items-center cursor-pointer hover:bg-gray-50 active:bg-gray-100">
-                            <span class="font-bold text-[14px] text-[#0071e3] break-words pr-2 leading-tight flex-1">${p.name}</span>
-                            <div class="flex items-center gap-1 shrink-0 pl-2">
-                                <span class="text-[13px] font-bold text-[#ff3b30]">${pExpenseTotal.toLocaleString('th-TH', { minimumFractionDigits: 2 })}</span>
-                                <span class="text-[12px] text-[#86868b] ml-1">▼</span>
-                            </div>
-                        </div>
-                        <div id="mobile-summary-detail-${idx}" class="hidden p-3 border-t border-[#f5f5f7] space-y-2 text-[13px]">
+                    <details class="mobile-view project-money-card">
+                        <summary>
+                            <strong>${escapeHtml(p.name)}</strong>
+                            <span>ใช้ไป ${pExpenseTotal.toLocaleString('th-TH', { minimumFractionDigits: 2 })} บาท</span>
+                        </summary>
+                        <div class="project-money-body">
                             ${dateDisplayMobile}
-                            <div class="flex justify-between">
-                                <span class="text-[#86868b]">งบประมาณ:</span>
-                                <span class="font-medium text-[#1d1d1f]">${budgetStr}</span>
-                            </div>
-                            <div class="flex justify-between">
-                                <span class="text-[#86868b]">รายรับ:</span>
-                                <span class="font-medium text-[#0071e3]">${pIncome.toLocaleString('th-TH', { minimumFractionDigits: 2 })}</span>
-                            </div>
-                            <div class="flex justify-between">
-                                <span class="text-[#86868b]">ใช้ไป (มีสลิป):</span>
-                                <span class="font-medium text-[#ff453a]">${pExpenseSlip.toLocaleString('th-TH', { minimumFractionDigits: 2 })}</span>
-                            </div>
-                            <div class="flex justify-between">
-                                <span class="text-[#86868b]">ใช้ไป (ไม่มีสลิป):</span>
-                                <span class="font-medium text-[#ff9f0a]">${pExpenseNoSlip.toLocaleString('th-TH', { minimumFractionDigits: 2 })}</span>
-                            </div>
-                            <div class="flex justify-between">
-                                <span class="text-[#86868b]">รวมใช้ไปทั้งหมด:</span>
-                                <span class="font-bold text-[#ff3b30]">${pExpenseTotal.toLocaleString('th-TH', { minimumFractionDigits: 2 })}</span>
-                            </div>
-                            <div class="flex justify-between">
-                                <span class="text-[#86868b]">เหลืองบ:</span>
-                                <span class="font-medium text-[#34c759]">${remainStr}</span>
-                            </div>
-                            <div class="flex justify-between pt-1 border-t border-dashed border-[#e5e5ea]">
-                                <span class="text-[#86868b] font-semibold">กระแสเงินสด:</span>
-                                <span class="font-bold text-[#1d1d1f]">${cashOnHand.toLocaleString('th-TH', { minimumFractionDigits: 2 })}</span>
-                            </div>
+                            <dl>
+                                <div><dt>งบประมาณ</dt><dd>${budgetStr}</dd></div>
+                                <div><dt>รายรับ</dt><dd>${pIncome.toLocaleString('th-TH', { minimumFractionDigits: 2 })}</dd></div>
+                                <div><dt>ใช้ไป (มีสลิป)</dt><dd>${pExpenseSlip.toLocaleString('th-TH', { minimumFractionDigits: 2 })}</dd></div>
+                                <div><dt>ใช้ไป (ไม่มีสลิป)</dt><dd>${pExpenseNoSlip.toLocaleString('th-TH', { minimumFractionDigits: 2 })}</dd></div>
+                                <div><dt>เหลืองบ</dt><dd>${remainStr}</dd></div>
+                                <div><dt>กระแสเงินสด</dt><dd>${cashOnHand.toLocaleString('th-TH', { minimumFractionDigits: 2 })}</dd></div>
+                            </dl>
                         </div>
-                    </div>
+                    </details>
                 `;
 
                 summaryTableInstance.row.add([
@@ -1033,33 +1689,31 @@
 
                 let amountColorClass = item.slipType === "รายรับ" ? "text-[#34c759] font-semibold" : "text-[#ff3b30]";
 
-                let dateHtml = `<span style="display:none;" data-sliptype="${item.slipType}">${sortKey}</span><span class="text-[#86868b] text-[13px]">${item.dateText}</span>`;
+                let dateHtml = `<span style="display:none;" data-sliptype="${escapeHtml(item.slipType)}">${sortKey}</span><span class="text-[#86868b] text-[13px]">${escapeHtml(item.dateText)}</span>`;
                 
                 let detailHtml = `
                     <div class="desktop-view hidden md:flex flex-col sm:flex-row sm:items-center justify-between gap-1 w-full">
-                        <span class="break-words">${item.details}</span>
-                        <span class="text-[11px] font-bold ${typeLabelColor} ml-1 shrink-0">(${extraTagText})</span>
+                        <span class="break-words">${escapeHtml(item.details)}</span>
+                        <span class="text-[11px] font-bold ${typeLabelColor} ml-1 shrink-0">(${escapeHtml(extraTagText)})</span>
                     </div>
                     
-                    <div class="mobile-view block md:hidden w-full bank-noti-box">
-                        <div class="flex justify-between items-start gap-2 mb-2">
-                            <span class="text-[11px] font-semibold text-[#86868b] shrink-0">${item.dateText}</span>
-                            <span class="text-[11px] font-bold ${typeLabelColor} shrink-0 bg-gray-50 px-2 py-0.5 rounded border border-gray-100">${extraTagText}</span>
+                    <div class="transaction-entry mobile-view">
+                        <span aria-hidden="true" class="transaction-icon ${item.slipType === 'รายรับ' ? 'incoming' : ''}">${item.slipType === 'รายรับ' ? '↓' : '↑'}</span>
+                        <div class="transaction-description">
+                            <strong>${escapeHtml(item.details) || 'ไม่มีรายละเอียด'}</strong>
+                            <span>${escapeHtml(item.project)} · ${escapeHtml(item.dateText)}</span>
+                            ${item.note ? `<span>หมายเหตุ: ${escapeHtml(item.note)}</span>` : ''}
                         </div>
-                        <div class="text-[12px] text-[#0071e3] font-bold mb-1 break-words">โครงการ: ${item.project}</div>
-                        <div class="text-[14px] text-[#1d1d1f] font-normal break-words whitespace-normal leading-relaxed mb-3">
-                            ${item.details}
-                        </div>
-                        <div class="flex flex-col border-t border-[#f5f5f7] pt-2 gap-1.5">
-                            <div class="text-[11px] text-[#86868b] italic break-words w-full">${item.note ? 'หมายเหตุ: ' + item.note : ''}</div>
-                            <div class="text-[15px] font-bold ${amountColorClass} self-end whitespace-nowrap">${item.amount.toLocaleString('th-TH', { minimumFractionDigits: 2 })} บาท</div>
+                        <div class="transaction-value">
+                            <strong class="${item.slipType === 'รายรับ' ? 'incoming' : ''}">${item.amount.toLocaleString('th-TH', { minimumFractionDigits: 2 })} บาท</strong>
+                            <span>${escapeHtml(extraTagText)}</span>
                         </div>
                     </div>
                 `;
                 
                 let amountHtml = `<span class="${amountColorClass}">${item.amount.toLocaleString('th-TH', { minimumFractionDigits: 2 })}</span>`;
 
-                detailedTableInstance.row.add([ dateHtml, item.project, detailHtml, amountHtml, item.note ]);
+                detailedTableInstance.row.add([ dateHtml, escapeHtml(item.project), detailHtml, amountHtml, escapeHtml(item.note) ]);
             });
             detailedTableInstance.draw();
         }
@@ -1093,11 +1747,11 @@
                 pivot[p][12] += item.amount; 
             });
             
-            if (monthlyTableInstance) monthlyTableInstance.destroy();
+
             
             let tbody = '';
             Object.keys(pivot).sort().forEach(p => {
-                tbody += `<tr><td class="font-medium text-[13px] whitespace-nowrap">${p}</td>`;
+                tbody += `<tr><td class="font-medium text-[13px] whitespace-nowrap">${escapeHtml(p)}</td>`;
                 for(let i=0; i<=12; i++) {
                     let val = pivot[p][i];
                     totals[i] += val; 
@@ -1118,22 +1772,53 @@
             $('#monthlyTotalsTop').html(headTotals);
             $('#monthlyTable tbody').html(tbody);
             
-            monthlyTableInstance = $('#monthlyTable').DataTable({
-                paging: false, info: false, searching: true, orderCellsTop: false, order: [], 
-                dom: '<"flex justify-between items-center mb-4 no-print"f>rt',
-                language: { search: "", searchPlaceholder: "พิมพ์ชื่อโครงการ...", emptyTable: "ไม่มีข้อมูลแสดงตามปีที่เลือก" },
-                columnDefs: [ { className: "dt-right", targets: "_all" }, { className: "dt-left", targets: [0] } ]
-            });
-            $('#monthlyContainer .dataTables_filter input').addClass('g-input w-full sm:w-64');
+            renderMonthlyList(pivot, totals);
+        }
+
+        const monthPicker = document.getElementById('monthPicker');
+        const monthNames = new Intl.DateTimeFormat('th-TH', { month: 'long', timeZone: 'UTC' });
+        for (let month = 0; month < 12; month++) {
+            monthPicker.add(new Option(monthNames.format(new Date(Date.UTC(2026, month, 1))), month));
+        }
+
+        function renderMonthlyList(pivot, totals) {
+            const list = document.getElementById('monthlyProjectList');
+            const currency = new Intl.NumberFormat('th-TH', { style: 'currency', currency: 'THB' });
+            function showMonth() {
+                const month = Number(monthPicker.value);
+                document.getElementById('monthlySelectedTotal').textContent = currency.format(totals[month]);
+                list.replaceChildren();
+                const projects = Object.entries(pivot)
+                    .filter(([, amounts]) => amounts[month] !== 0)
+                    .sort((a, b) => b[1][month] - a[1][month]);
+                for (const [project, amounts] of projects) {
+                    const row = document.createElement('li');
+                    const title = document.createElement('span');
+                    const amount = document.createElement('strong');
+                    title.textContent = project;
+                    amount.textContent = currency.format(amounts[month]);
+                    row.append(title, amount);
+                    list.append(row);
+                }
+                if (!projects.length) {
+                    const empty = document.createElement('li');
+                    empty.textContent = 'ไม่มีค่าใช้จ่ายในช่วงที่เลือก';
+                    list.append(empty);
+                }
+            }
+            monthPicker.onchange = showMonth;
+            showMonth();
         }
 
         function generateAllProjectsReport() {
             const container = $('#allProjectsContainer');
             container.empty();
 
-            let projectGroups = {};
+            const selectedProject = document.getElementById('filterProject').value;
+            const projectGroups = Object.create(null);
             
             Object.keys(projectBudgets).forEach(p => {
+                if (selectedProject && p !== selectedProject) return;
                 if(!projectGroups[p]) projectGroups[p] = { items: [], expense: 0, income: 0 };
             });
 
@@ -1164,7 +1849,7 @@
 
             let html = `<div class="no-print text-[#1d1d1f] text-[18px] md:text-[22px] font-bold bg-white p-4 rounded-xl border border-[#e5e5ea] mb-4 shadow-sm flex items-center gap-2">
                 <svg class="w-6 h-6 text-[#0071e3]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 20H5a2 2 0 01-2-2V6a2 2 0 012-2h10a2 2 0 012 2v1m2 13a2 2 0 002-2V9.5L18.5 7H20"></path></svg>
-                รายงานสรุปทุกโครงการแบบละเอียด
+                ${selectedProject ? 'รายละเอียด ' + escapeHtml(selectedProject) : 'รายงานสรุปทุกโครงการแบบละเอียด'}
             </div>`;
             
             Object.keys(projectGroups).sort().forEach(proj => {
@@ -1219,7 +1904,7 @@
                             }
                         }
                     }
-                    dateHeaderHtml = `<div class="text-[13px] font-normal text-[#86868b] mt-1.5 block">ระยะเวลางาน: ${sDate} - ${eDate} <span class="font-bold ml-1 ${colorClass}">${remDaysStr}</span></div>`;
+                    dateHeaderHtml = `<div class="text-[13px] font-normal text-[#86868b] mt-1.5 block">ระยะเวลางาน: ${escapeHtml(sDate)} - ${escapeHtml(eDate)} <span class="font-bold ml-1 ${colorClass}">${remDaysStr}</span></div>`;
                 }
 
                 let sortedItems = [...data.items].sort((a, b) => {
@@ -1243,18 +1928,19 @@
 
                         rowsHtml += `
                         <tr class="border-b border-[#e5e5ea] last:border-0 hover:bg-[#f9f9fb] transition-colors">
-                            <td class="text-center py-2">${item.dateText}</td>
-                            <td class="text-left py-2"><div class="flex items-center justify-between gap-1"><span>${item.details}</span>${extraTag}</div></td>
+                            <td class="text-center py-2">${escapeHtml(item.dateText)}</td>
+                            <td class="text-left py-2"><div class="flex items-center justify-between gap-1"><span>${escapeHtml(item.details)}</span>${extraTag}</div></td>
                             <td class="text-right py-2 ${amountClass}">${item.amount.toLocaleString('th-TH', {minimumFractionDigits: 2})}</td>
-                            <td class="text-center py-2">${item.note}</td>
+                            <td class="text-center py-2">${escapeHtml(item.note)}</td>
                         </tr>`;
                     });
                 }
 
                 html += `
-                <div class="project-page bg-white rounded-[18px] shadow-sm border border-[#e5e5ea] p-4 md:p-6 mb-6">
+                <details class="project-page bg-white rounded-[18px] shadow-sm border border-[#e5e5ea] p-4 md:p-6 mb-6">
+                  <summary class="project-report-summary">
                     <h2 class="text-xl md:text-2xl font-bold text-[#1d1d1f] mb-4 border-b border-[#e5e5ea] pb-3 text-[#0071e3]">
-                        โครงการ: ${proj}
+                        โครงการ: ${escapeHtml(proj)}
                         ${dateHeaderHtml}
                     </h2>
                     
@@ -1280,6 +1966,8 @@
                             <div class="value text-[15px] md:text-[18px] font-bold text-[#1d1d1f]">${cashflow.toLocaleString('th-TH', {minimumFractionDigits:2})}</div>
                         </div>
                     </div>
+                    <span class="project-report-toggle no-print"><span class="when-closed">ดูรายการ ▾</span><span class="when-open">ซ่อนรายการ ▴</span></span>
+                  </summary>
 
                     <div class="overflow-x-auto w-full">
                         <table class="w-full text-left" style="min-width: 600px;">
@@ -1296,27 +1984,86 @@
                             </tbody>
                         </table>
                     </div>
-                </div>`;
+                </details>`;
             });
 
             container.html(html);
         }
 
+        function renderBudgetUsage(projects) {
+            const list = document.getElementById('budgetUsageList');
+            list.replaceChildren();
+            const currency = new Intl.NumberFormat('th-TH', {
+                style: 'currency', currency: 'THB'
+            });
+            for (const project of projects) {
+                const budget = projectBudgets[project.name]?.budget;
+                if (!(budget > 0)) continue;
+
+                const percent = project.sumExpenseTotal / budget * 100;
+                const row = document.createElement('li');
+                const name = document.createElement('strong');
+                const ratio = document.createElement('span');
+                const progress = document.createElement('progress');
+                const amounts = document.createElement('small');
+
+                name.textContent = project.name;
+                ratio.className = percent > 100 ? 'budget-ratio over-budget' : 'budget-ratio';
+                ratio.textContent = percent.toFixed(2) + '%';
+                progress.max = 100;
+                progress.value = Math.min(100, Math.max(0, percent));
+                progress.setAttribute('aria-label', 'สัดส่วนงบที่ใช้ของ ' + project.name);
+                progress.setAttribute('aria-valuetext', ratio.textContent);
+                amounts.textContent = currency.format(project.sumExpenseTotal) + ' / ' + currency.format(budget);
+
+                row.append(name, ratio, progress, amounts);
+                list.append(row);
+            }
+            if (!list.children.length) {
+                const empty = document.createElement('li');
+                empty.textContent = 'ไม่มีโครงการที่ระบุงบประมาณในช่วงนี้';
+                list.append(empty);
+            }
+        }
+
+        function escapeHtml(value) {
+            const node = document.createElement('span');
+            node.textContent = value ?? '';
+            return node.innerHTML.replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+        }
+
+        function printWithCleanup(cleanup, delay) {
+            setTimeout(() => {
+                document.body.dataset.printApproved = 'true';
+                window.addEventListener('afterprint', () => {
+                    delete document.body.dataset.printApproved;
+                    cleanup();
+                }, { once: true });
+                window.print();
+            }, delay);
+        }
+
         // ฟังก์ชันพิมพ์รายงาน
-        function exportFormalReport() {
+        async function exportFormalReport() {
+            if (document.body.dataset.printApproved) return;
             const printStyle = document.getElementById('dynamicPrintStyle');
 
             if (currentView === 'monthly') {
                 printStyle.innerHTML = '@media print { @page { size: A4 landscape !important; margin: 10mm !important; } }';
                 $('body').addClass('print-monthly');
-                setTimeout(() => { window.print(); $('body').removeClass('print-monthly'); }, 500);
+                printWithCleanup(() => $('body').removeClass('print-monthly'), 500);
                 return;
             }
 
             if (currentView === 'allprojects') {
                 printStyle.innerHTML = '@media print { @page { size: A4 portrait !important; margin: 10mm !important; } }';
+                const collapsed = [...document.querySelectorAll('#allProjectsContainer details.project-page:not([open])')];
+                collapsed.forEach(card => { card.open = true; });
                 $('body').addClass('print-allprojects');
-                setTimeout(() => { window.print(); $('body').removeClass('print-allprojects'); }, 500);
+                printWithCleanup(() => {
+                    $('body').removeClass('print-allprojects');
+                    collapsed.forEach(card => { card.open = false; });
+                }, 500);
                 return;
             }
 
@@ -1378,8 +2125,7 @@
             const currentLen = detailedTableInstance.page.len();
             detailedTableInstance.page.len(-1).draw(false); 
 
-            setTimeout(() => {
-                window.print();
+            printWithCleanup(() => {
                 detailedTableInstance.page.len(currentLen).draw(false); 
                 
                 if (previousSort === false) {
@@ -1389,7 +2135,7 @@
             }, 800); 
         }
 
-        function exportToExcel() {
+        async function exportToExcel() {
             if (!currentFilteredData || currentFilteredData.length === 0) return alert("ไม่มีข้อมูลสำหรับการดาวน์โหลด");
             const excelData = currentFilteredData.map(item => ({
                 "วันที่": item.dateText,
@@ -1406,5 +2152,68 @@
             XLSX.writeFile(workbook, fileName);
         }
     </script>
-</body>
+<script>
+function addProjectSearch(selectId) {
+    const select = document.getElementById(selectId);
+    const search = document.createElement('input');
+    search.type = 'search';
+    search.placeholder = 'พิมพ์ชื่อหน้างาน';
+    search.setAttribute('aria-label', 'ค้นหาชื่อหน้างาน');
+    search.className = 'mb-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-base';
+
+    const results = document.createElement('div');
+    results.className = 'mb-2 max-h-48 overflow-y-auto rounded-lg border border-slate-200 bg-white text-sm';
+    results.hidden = true;
+    results.setAttribute('aria-label', 'ผลค้นหาหน้างาน');
+    select.before(search, results);
+
+    const normalize = value => value.normalize('NFKC').toLowerCase().trim().replace(/\s+/g, '');
+    function render() {
+        const query = normalize(search.value);
+        results.replaceChildren();
+        results.hidden = !query;
+        if (!query) return;
+
+        for (const option of select.options) {
+            if (!option.value || option.disabled || !normalize(option.text).includes(query)) continue;
+            const choice = document.createElement('button');
+            choice.type = 'button';
+            choice.textContent = option.text;
+            choice.className = 'block w-full px-3 py-2 text-left hover:bg-emerald-50 focus:bg-emerald-50';
+            choice.addEventListener('click', () => {
+                select.value = option.value;
+                search.value = '';
+                render();
+                select.dispatchEvent(new Event('change', { bubbles: true }));
+                select.focus();
+            });
+            results.append(choice);
+        }
+
+        if (!results.childElementCount) {
+            const empty = document.createElement('p');
+            empty.className = 'px-3 py-2 text-slate-500';
+            empty.textContent = 'ไม่พบหน้างานที่ตรงกับคำค้น';
+            results.append(empty);
+        }
+    }
+
+    search.addEventListener('input', render);
+    search.addEventListener('keydown', event => {
+        if (event.key === 'Enter') {
+            event.preventDefault();
+            results.querySelector('button')?.click();
+        } else if (event.key === 'Escape') {
+            search.value = '';
+            render();
+        }
+    });
+    select.addEventListener('change', () => {
+        search.value = '';
+        render();
+    });
+    new MutationObserver(render).observe(select, { childList: true });
+}
+
+</script><script>addProjectSearch('filterProject');</script></body>
 </html>
