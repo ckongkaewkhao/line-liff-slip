@@ -628,6 +628,44 @@
 }
 
     </style>
+<style id="kpi-responsive-layout">
+@media screen {
+    .report-page .report-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .report-page .report-kpis > .apple-card {
+        container-type: inline-size;
+        min-width: 0;
+        height: auto;
+        row-gap: .45rem;
+    }
+    .report-page .report-kpis h3,
+    .report-page .report-kpis p {
+        margin: 0;
+        line-height: 1.45;
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+    .report-page .report-kpis [id^="kpi"] {
+        --kpi-max: 1.65rem;
+        max-width: 100%;
+        font-size: .9rem;
+        font-size: min(var(--kpi-max), calc(100cqi * var(--kpi-fit, .09)));
+        line-height: 1.25;
+        white-space: nowrap;
+        letter-spacing: normal;
+        overflow-wrap: normal;
+    }
+    .report-page .report-kpis #kpiTotalBalance { --kpi-max: 3.75rem; }
+    @media (min-width: 760px) {
+        .report-page .report-kpis > .balance-card,
+        .report-page .report-kpis > .budget-card { grid-column: auto; }
+    }
+    @media (min-width: 1100px) {
+        .report-page .report-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+        .report-page .report-kpis > .balance-card,
+        .report-page .report-kpis > .budget-card { grid-column: span 2; }
+    }
+}
+</style>
 </head>
 <body class="report-page flex flex-col h-screen">
 
@@ -2215,5 +2253,15 @@ function addProjectSearch(selectId) {
     new MutationObserver(render).observe(select, { childList: true });
 }
 
-</script><script>addProjectSearch('filterProject');</script></body>
+</script><script>addProjectSearch('filterProject');</script><script id="kpi-responsive-values">
+    document.querySelectorAll('.report-kpis [id^="kpi"]').forEach(value => {
+        const fit = () => {
+            const length = Math.max(1, [...value.textContent.trim()].length);
+            value.style.setProperty('--kpi-fit', String(1 / (length * .74)));
+        };
+        new MutationObserver(fit).observe(value, { childList: true, characterData: true, subtree: true });
+        fit();
+    });
+</script>
+</body>
 </html>
