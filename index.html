@@ -35,6 +35,9 @@
             </button>
         </div>
 
+        <div class="mb-3 flex justify-end">
+            <button type="button" id="addProjectFromForm" aria-controls="projectEditor" class="min-h-11 rounded-lg bg-emerald-50 px-3 py-2 text-sm font-semibold text-emerald-800 hover:bg-emerald-100">＋ เพิ่มโครงการ</button>
+        </div>
         <form id="slipForm" class="bg-white rounded-2xl p-5 shadow-sm space-y-4 border border-slate-100">
             
             <div>
@@ -49,6 +52,8 @@
 
             <div>
                 <label class="block text-sm font-semibold text-slate-600 mb-1">หมวดหมู่ / โครงการ <span class="text-red-500">*</span></label>
+                <button type="button" id="reloadProjectNames" class="mb-1 text-sm font-medium text-emerald-800 underline">โหลดรายชื่อใหม่</button>
+                <p id="projectNamesStatus" class="mb-1 text-sm text-slate-600" role="status"></p>
                 <select id="projectSite" required class="w-full bg-white p-3 rounded-xl border border-slate-200 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 outline-none">
                     <option value="">-- กรุณาเลือกรายการ --</option>
                     <option value="เงินเดือน">เงินเดือน</option>
@@ -174,7 +179,7 @@
                 await liff.init({ liffId: LIFF_ID });
             } catch (err) { console.error(err); }
         }
-        initLiff();
+        const liffReady = initLiff();
 
         const btnSlip = document.getElementById('btnModeSlip');
         const btnNoSlip = document.getElementById('btnModeNoSlip');
@@ -369,5 +374,195 @@
             }
         });
     </script>
+<dialog id="projectEditor" class="w-[min(90vw,26rem)] rounded-2xl border border-slate-200 bg-white p-5 backdrop:bg-slate-900/40">
+    <form id="projectEditorForm" class="grid gap-3">
+        <label for="projectEditorName" class="font-semibold text-slate-800">ชื่อโครงการ</label>
+        <input id="projectEditorName" type="text" required maxlength="150" autofocus class="w-full rounded-xl border border-slate-300 p-3" placeholder="พิมพ์ชื่อโครงการ">
+        <p id="projectEditorStatus" class="text-sm text-slate-600" role="status" hidden></p>
+        <div class="flex justify-end gap-2">
+            <button type="button" id="closeProjectEditor" class="rounded-lg px-3 py-2 text-slate-600">ปิด</button>
+            <button type="submit" value="remove" class="rounded-lg bg-red-50 px-3 py-2 font-semibold text-red-800">ลบ</button>
+            <button type="submit" value="add" class="rounded-lg bg-emerald-700 px-3 py-2 font-semibold text-white">เพิ่ม</button>
+        </div>
+    </form>
+</dialog>
+<script id="shared-project-options">
+    const sharedProjectSelect = document.getElementById('projectSite');
+    const projectReload = document.getElementById('reloadProjectNames');
+    const projectNamesStatus = document.getElementById('projectNamesStatus');
+    const projectsCsvBase = 'https://docs.google.com/spreadsheets/d/1xLc-lNK7KVQSBeKbom7j8LfMhSu6PwPchM5y5exGpbw/export?format=csv';
+
+    const projectNameKey = name => name.trim().replace(/\s+/g, ' ');
+    const sharedProjectOptions = new Map(Array.from(sharedProjectSelect.options, option => [projectNameKey(option.value), option]));
+    let closedProjectNames = new Set();
+    let centrallyHiddenNames = new Set();
+    const isProjectClosed = name => closedProjectNames.has(name) || centrallyHiddenNames.has(name);
+    const projectEditor = document.getElementById('projectEditor');
+    const projectEditorName = document.getElementById('projectEditorName');
+    const projectEditorStatus = document.getElementById('projectEditorStatus');
+    function showProjectOptions(selected = sharedProjectSelect.value) {
+        const other = sharedProjectOptions.get('อื่นๆ');
+        for (const [key, option] of sharedProjectOptions) {
+            if (!key || option === other) continue;
+            if (isProjectClosed(key)) option.remove();
+            else if (!option.parentNode) sharedProjectSelect.add(option, other || null);
+        }
+        const selectedKey = projectNameKey(selected);
+        sharedProjectSelect.value = isProjectClosed(selectedKey) ? '' : selected;
+    }
+
+    function readProjectCsvRows(csv) {
+        const rows = [];
+        let row = [];
+        for (const match of csv.replace(/^\uFEFF/, '').matchAll(/(?:"((?:[^"]|"")*)"|([^",\r\n]*))(,|\r?\n|$)/g)) {
+            if (!match[0]) continue;
+            row.push((match[1]?.replace(/""/g, '"') ?? match[2] ?? '').trim());
+            if (match[3] !== ',') {
+                rows.push(row);
+                row = [];
+            }
+        }
+        if (row.length) rows.push(row);
+        return rows;
+    }
+
+    async function readSharedProjects(gid, range) {
+        const response = await fetch(projectsCsvBase + '&gid=' + gid + '&range=' + encodeURIComponent(range),
+            { cache: 'no-store', credentials: 'omit' });
+        if (!response.ok || !response.headers.get('content-type')?.includes('text/csv')) {
+            throw new Error('Project list unavailable');
+        }
+        return readProjectCsvRows(await response.text());
+    }
+
+    async function loadSharedProjectNames(showStatus = false) {
+        if (projectReload.disabled) return;
+        projectReload.disabled = true;
+        if (showStatus) projectNamesStatus.textContent = 'กำลังโหลดรายชื่อ…';
+        try {
+            const results = await Promise.allSettled([
+                readSharedProjects('948953737', 'A3:H'),
+                readSharedProjects('0', 'E3:E'),
+                readSharedProjects('687601014', 'A1:B')
+            ]);
+            const selected = sharedProjectSelect.value;
+            if (results[0].status === 'fulfilled') {
+                closedProjectNames = new Set(results[0].value
+                    .filter(row => row[0] && row[7] && !/^[-–—]+$/.test(row[7]))
+                    .map(row => projectNameKey(row[0])));
+            }
+            const names = new Set();
+            if (results[2].status === 'fulfilled') {
+                const overrides = new Map();
+                for (const [name, status] of results[2].value.slice(1)) {
+                    if (name && (status === 'เพิ่ม' || status === 'ซ่อน')) {
+                        overrides.set(projectNameKey(name), { name, status });
+                    }
+                }
+                centrallyHiddenNames = new Set();
+                for (const [key, { name, status }] of overrides) {
+                    if (status === 'ซ่อน') centrallyHiddenNames.add(key);
+                    else if (key !== 'อื่นๆ') names.add(name);
+                }
+            }
+            for (const result of results.slice(0, 2)) {
+                if (result.status !== 'fulfilled') continue;
+                for (const [name] of result.value) {
+                    if (!name || ['ชื่อโครงการ', 'โครงการ', '-'].includes(name) ||
+                        name.includes('ตารางที่') || name.startsWith('ID-')) continue;
+                    names.add(name);
+                }
+            }
+            for (const name of [...names].sort((a, b) => a.localeCompare(b, 'th'))) {
+                const key = projectNameKey(name);
+                if (!sharedProjectOptions.has(key)) sharedProjectOptions.set(key, new Option(name, name));
+            }
+            showProjectOptions(selected);
+            if (isProjectClosed(projectNameKey(selected))) {
+                sharedProjectSelect.value = '';
+                sharedProjectSelect.dispatchEvent(new Event('change', { bubbles: true }));
+                projectNamesStatus.textContent = 'โครงการที่เลือกปิดหรือถูกซ่อนแล้ว กรุณาเลือกโครงการอื่น';
+                return;
+            }
+            sharedProjectSelect.value = selected;
+            if (showStatus) {
+                projectNamesStatus.textContent = results.some(result => result.status === 'rejected')
+                    ? 'โหลดได้ไม่ครบ ลองใหม่ได้ หรือพิมพ์ชื่อโครงการเอง' : 'อัปเดตรายชื่อแล้ว';
+            }
+        } finally {
+            projectReload.disabled = false;
+        }
+    }
+    document.getElementById('addProjectFromForm').addEventListener('click', () => {
+        projectEditorName.value = sharedProjectSelect.value === 'อื่นๆ' ? '' : sharedProjectSelect.value;
+        projectEditorStatus.hidden = true;
+        projectEditor.showModal();
+    });
+    document.getElementById('closeProjectEditor').addEventListener('click', () => projectEditor.close());
+    document.getElementById('projectEditorForm').addEventListener('submit', async event => {
+        event.preventDefault();
+        const name = projectNameKey(projectEditorName.value);
+        const remove = event.submitter?.value === 'remove';
+        const existing = sharedProjectOptions.get(name);
+        if (!name || name === 'อื่นๆ' || (remove && !existing) || (!remove && closedProjectNames.has(name))) {
+            projectEditorStatus.textContent = !remove && closedProjectNames.has(name)
+                ? 'งานนี้มีวันส่งงานในทะเบียนโครงการแล้ว' : 'กรอกชื่อโครงการให้ตรงกับรายการที่ต้องการ';
+            projectEditorStatus.hidden = false;
+            return;
+        }
+        {
+            const submitButtons = [...event.currentTarget.querySelectorAll('button[type="submit"]')];
+            submitButtons.forEach(button => { button.disabled = true; });
+            try {
+                await liffReady;
+                const lineAccessToken = typeof liff !== 'undefined' && liff.isLoggedIn() ? liff.getAccessToken() : null;
+                if (!lineAccessToken) {
+                    projectEditorStatus.textContent = 'กรุณาเปิดฟอร์มจาก LINE เพื่อเพิ่มหรือซ่อนโครงการ';
+                    projectEditorStatus.hidden = false;
+                    return;
+                }
+                const status = await fetch(GAS_WEB_APP_URL + '?action=projectManagementReady', { cache: 'no-store' });
+                if (!status.ok || (await status.json()).projectManagement !== 'line-v1') {
+                    throw new Error('Project management endpoint unavailable');
+                }
+                const response = await fetch(GAS_WEB_APP_URL, {
+                    method: 'POST',
+                    body: JSON.stringify({
+                        action: 'setSharedProject',
+                        projectName: name,
+                        projectStatus: remove ? 'ซ่อน' : 'เพิ่ม',
+                        lineAccessToken
+                    })
+                });
+                const result = await response.json();
+                if (!response.ok || !result.success || result.projectName !== name ||
+                    result.projectStatus !== (remove ? 'ซ่อน' : 'เพิ่ม')) {
+                    throw new Error('Project update was not confirmed');
+                }
+                if (remove) centrallyHiddenNames.add(name);
+                else {
+                    centrallyHiddenNames.delete(name);
+                    if (!existing) sharedProjectOptions.set(name, new Option(name, name));
+                }
+                showProjectOptions(remove ? sharedProjectSelect.value : sharedProjectOptions.get(name).value);
+                sharedProjectSelect.dispatchEvent(new Event('change', { bubbles: true }));
+                projectNamesStatus.textContent = remove ? 'ซ่อนโครงการในทะเบียนกลางแล้ว' : 'เพิ่มโครงการในทะเบียนกลางแล้ว';
+                projectEditor.close();
+            } catch {
+                projectEditorStatus.textContent = 'ยังไม่ยืนยันการบันทึก กรุณาเปิดฟอร์มใหม่จาก LINE แล้วลองอีกครั้ง';
+                projectEditorStatus.hidden = false;
+            } finally {
+                submitButtons.forEach(button => { button.disabled = false; });
+            }
+            return;
+        }
+    });
+    projectReload.addEventListener('click', () => loadSharedProjectNames(true));
+    showProjectOptions();
+    loadSharedProjectNames();
+    window.addEventListener('pageshow', event => {
+        if (event.persisted) loadSharedProjectNames();
+    });
+</script>
 </body>
 </html>
