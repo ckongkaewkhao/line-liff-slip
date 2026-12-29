@@ -179,7 +179,7 @@
                 await liff.init({ liffId: LIFF_ID });
             } catch (err) { console.error(err); }
         }
-        const liffReady = initLiff();
+        initLiff();
 
         const btnSlip = document.getElementById('btnModeSlip');
         const btnNoSlip = document.getElementById('btnModeNoSlip');
@@ -381,7 +381,7 @@
         <p id="projectEditorStatus" class="text-sm text-slate-600" role="status" hidden></p>
         <div class="flex justify-end gap-2">
             <button type="button" id="closeProjectEditor" class="rounded-lg px-3 py-2 text-slate-600">ปิด</button>
-            <button type="submit" value="remove" class="rounded-lg bg-red-50 px-3 py-2 font-semibold text-red-800">ลบ</button>
+            <button type="submit" value="remove" class="rounded-lg bg-red-50 px-3 py-2 font-semibold text-red-800">ซ่อน</button>
             <button type="submit" value="add" class="rounded-lg bg-emerald-700 px-3 py-2 font-semibold text-white">เพิ่ม</button>
         </div>
     </form>
@@ -514,15 +514,8 @@
             const submitButtons = [...event.currentTarget.querySelectorAll('button[type="submit"]')];
             submitButtons.forEach(button => { button.disabled = true; });
             try {
-                await liffReady;
-                const lineAccessToken = typeof liff !== 'undefined' && liff.isLoggedIn() ? liff.getAccessToken() : null;
-                if (!lineAccessToken) {
-                    projectEditorStatus.textContent = 'กรุณาเปิดฟอร์มจาก LINE เพื่อเพิ่มหรือซ่อนโครงการ';
-                    projectEditorStatus.hidden = false;
-                    return;
-                }
                 const status = await fetch(GAS_WEB_APP_URL + '?action=projectManagementReady', { cache: 'no-store' });
-                if (!status.ok || (await status.json()).projectManagement !== 'line-v1') {
+                if (!status.ok || (await status.json()).projectManagement !== 'public-v1') {
                     throw new Error('Project management endpoint unavailable');
                 }
                 const response = await fetch(GAS_WEB_APP_URL, {
@@ -530,8 +523,7 @@
                     body: JSON.stringify({
                         action: 'setSharedProject',
                         projectName: name,
-                        projectStatus: remove ? 'ซ่อน' : 'เพิ่ม',
-                        lineAccessToken
+                        projectStatus: remove ? 'ซ่อน' : 'เพิ่ม'
                     })
                 });
                 const result = await response.json();
@@ -549,7 +541,7 @@
                 projectNamesStatus.textContent = remove ? 'ซ่อนโครงการในทะเบียนกลางแล้ว' : 'เพิ่มโครงการในทะเบียนกลางแล้ว';
                 projectEditor.close();
             } catch {
-                projectEditorStatus.textContent = 'ยังไม่ยืนยันการบันทึก กรุณาเปิดฟอร์มใหม่จาก LINE แล้วลองอีกครั้ง';
+                projectEditorStatus.textContent = 'ยังไม่ยืนยันการบันทึก กรุณาลองใหม่อีกครั้ง';
                 projectEditorStatus.hidden = false;
             } finally {
                 submitButtons.forEach(button => { button.disabled = false; });
