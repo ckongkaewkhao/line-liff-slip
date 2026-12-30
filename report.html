@@ -497,9 +497,21 @@
     .project-money-card summary span { display: block; margin-top: .15rem; color: var(--finance-accent); font-size: .85rem; }
     .project-money-body { padding: .75rem; border-top: 1px solid var(--finance-line); }
     .project-money-body dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
-    .project-money-body dl > div { padding: .5rem; background: #f7f7fc; border-radius: .55rem; }
-    .project-money-body dt { color: var(--finance-muted); font-size: .75rem; }
+    .project-money-body dl > div {
+        padding: .55rem .65rem;
+        background: var(--metric-bg, #f7f7fc);
+        color: var(--metric-ink, var(--finance-ink));
+        border-radius: .55rem;
+    }
+    .project-money-body dt { color: inherit; font-size: .75rem; }
     .project-money-body dd { font-weight: 650; overflow-wrap: anywhere; }
+    .project-metric-budget { --metric-bg: #eaf2ff; --metric-ink: #18447e; }
+    .project-metric-income { --metric-bg: #e8f5eb; --metric-ink: #146341; }
+    .project-metric-slip { --metric-bg: #fcebed; --metric-ink: #9e2339; }
+    .project-metric-noslip { --metric-bg: #fff1e0; --metric-ink: #84400b; }
+    .project-metric-remaining { --metric-bg: #e3f5f2; --metric-ink: #0e5c57; }
+    .project-metric-cashflow { --metric-bg: #eeeafd; --metric-ink: #49338e; }
+    .project-metric-negative { --metric-bg: #fcebed; --metric-ink: #9e2339; }
     .project-report-summary { display: block; cursor: pointer; }
     .project-report-summary::-webkit-details-marker { display: none; }
     .project-report-summary:focus-visible { outline: 2px solid #8d79ee; outline-offset: 4px; }
@@ -630,39 +642,52 @@
     </style>
 <style id="kpi-responsive-layout">
 @media screen {
-    .report-page .report-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .report-page .report-kpis > .apple-card {
+    .report-page .report-kpis {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-auto-rows: 1fr;
+        gap: .75rem;
+    }
+    .report-page .report-kpis .kpi-card {
         container-type: inline-size;
         min-width: 0;
-        height: auto;
-        row-gap: .45rem;
+        min-height: 7.4rem;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: .65rem;
+        padding: clamp(.75rem, 2vw, 1.2rem);
+        background: var(--kpi-bg);
+        color: var(--kpi-ink);
+        border: 0;
     }
-    .report-page .report-kpis h3,
-    .report-page .report-kpis p {
+    .report-page .report-kpis h3 {
         margin: 0;
-        line-height: 1.45;
-        white-space: normal;
+        font-size: .9rem;
+        font-weight: 650;
+        line-height: 1.4;
         overflow-wrap: anywhere;
     }
     .report-page .report-kpis [id^="kpi"] {
-        --kpi-max: 1.65rem;
-        max-width: 100%;
-        font-size: .9rem;
-        font-size: min(var(--kpi-max), calc(100cqi * var(--kpi-fit, .09)));
+        color: inherit;
+        flex-shrink: 0;
+        font-size: .95rem;
+        font-size: min(1.65rem, calc(100cqi * var(--kpi-fit, .09)));
+        font-weight: 750;
+        font-variant-numeric: tabular-nums;
         line-height: 1.25;
         white-space: nowrap;
         letter-spacing: normal;
         overflow-wrap: normal;
     }
-    .report-page .report-kpis #kpiTotalBalance { --kpi-max: 3.75rem; }
-    @media (min-width: 760px) {
-        .report-page .report-kpis > .balance-card,
-        .report-page .report-kpis > .budget-card { grid-column: auto; }
-    }
-    @media (min-width: 1100px) {
-        .report-page .report-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-        .report-page .report-kpis > .balance-card,
-        .report-page .report-kpis > .budget-card { grid-column: span 2; }
+    .kpi-card-cashflow { --kpi-bg: #eeeafd; --kpi-ink: #49338e; }
+    .kpi-card-budget { --kpi-bg: #eaf2ff; --kpi-ink: #18447e; }
+    .kpi-card-income { --kpi-bg: #e8f5eb; --kpi-ink: #146341; }
+    .kpi-card-expense { --kpi-bg: #fcebed; --kpi-ink: #9e2339; }
+    .kpi-card-projects { --kpi-bg: #e3f5f2; --kpi-ink: #0e5c57; }
+    .kpi-card-transactions { --kpi-bg: #fff1e0; --kpi-ink: #84400b; }
+    @media (min-width: 1024px) {
+        .report-page .report-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     }
 }
 </style>
@@ -715,11 +740,7 @@
         padding: calc(1.35rem + env(safe-area-inset-top, 0px)) max(1rem, env(safe-area-inset-right, 0px)) 1.5rem 1rem;
     }
     .report-page .finance-heading h1 { font-size: clamp(1.45rem, 3.4vw, 2rem); line-height: 1.3; }
-    .report-page .report-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .report-page .report-kpis > .balance-card,
-    .report-page .report-kpis > .budget-card { grid-column: auto; min-height: 8rem; }
-    .report-page .report-kpis [id^="kpi"] { --kpi-max: 1.5rem; }
-    .report-page .report-kpis #kpiTotalBalance { --kpi-max: 2.25rem; }
+
 }
 </style>
 <style id="project-combobox-style">
@@ -812,33 +833,32 @@
             </div>
         </section>
         <section id="dashboardContainer" class="report-panel print-hidden-section">
-            <div class="report-kpis grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-2 md:gap-4">
-                    <div class="apple-card budget-card p-2 md:p-5 text-center flex flex-col justify-center items-center h-16 md:h-28">
-                        <h3 class="text-[9px] md:text-[12px] font-semibold text-[#86868b] uppercase tracking-wider mb-0.5">งบประมาณรวมของโครงการในปีที่เลือก</h3>
-                        <p class="text-xs text-[#86868b]">รวมงานเริ่มใหม่และงานข้ามปี</p>
-                        <div id="kpiTotalBudget" class="text-[14px] md:text-2xl font-bold text-[#af52de] tracking-tight">...</div>
-                    </div>
-                    <div class="apple-card p-2 md:p-5 text-center flex flex-col justify-center items-center h-16 md:h-28">
-                        <h3 class="text-[9px] md:text-[12px] font-semibold text-[#86868b] uppercase tracking-wider mb-0.5 line-clamp-1">ยอดรายรับรวม</h3>
-                        <div id="kpiTotalIncome" class="text-[14px] md:text-2xl font-bold text-[#34c759] tracking-tight">...</div>
-                    </div>
-                    <div class="apple-card p-2 md:p-5 text-center flex flex-col justify-center items-center h-16 md:h-28">
-                        <h3 class="text-[9px] md:text-[12px] font-semibold text-[#86868b] uppercase tracking-wider mb-0.5 line-clamp-1">ยอดเงินใช้จ่ายรวม</h3>
-                        <div id="kpiTotal" class="text-[14px] md:text-2xl font-bold text-[#ff3b30] tracking-tight">...</div>
-                    </div>
-                    <div class="apple-card balance-card p-2 md:p-5 text-center flex flex-col justify-center items-center h-16 md:h-28">
-                        <h3 class="text-[9px] md:text-[12px] font-bold text-[#0071e3] uppercase tracking-wider mb-0.5 line-clamp-1">กระแสเงินสดรวม</h3>
-                        <div id="kpiTotalBalance" class="text-[14px] md:text-2xl font-bold text-[#0071e3] tracking-tight">...</div>
-                    </div>
-                    <div class="apple-card p-2 md:p-5 text-center flex flex-col justify-center items-center h-16 md:h-28">
-                        <h3 class="text-[9px] md:text-[12px] font-semibold text-[#86868b] uppercase tracking-wider mb-0.5">งานที่เบิกครบ / งานทั้งหมด</h3>
-                        <div id="kpiProjects" class="text-[14px] md:text-2xl font-bold text-[#1d1d1f] tracking-tight">-</div>
-                    </div>
-                    <div class="apple-card p-2 md:p-5 text-center flex flex-col justify-center items-center h-16 md:h-28">
-                        <h3 class="text-[9px] md:text-[12px] font-semibold text-[#86868b] uppercase tracking-wider mb-0.5 line-clamp-1">จำนวนรายการ</h3>
-                        <div id="kpiTransactions" class="text-[14px] md:text-2xl font-bold text-[#86868b] tracking-tight">-</div>
-                    </div>
+            <div class="report-kpis">
+                <div class="apple-card kpi-card kpi-card-cashflow">
+                    <h3>กระแสเงินสดรวม</h3>
+                    <div id="kpiTotalBalance">...</div>
                 </div>
+                <div class="apple-card kpi-card kpi-card-budget">
+                    <h3>งบรวมงานปีนี้และงานข้ามปี</h3>
+                    <div id="kpiTotalBudget">...</div>
+                </div>
+                <div class="apple-card kpi-card kpi-card-income">
+                    <h3>ยอดรายรับรวม</h3>
+                    <div id="kpiTotalIncome">...</div>
+                </div>
+                <div class="apple-card kpi-card kpi-card-expense">
+                    <h3>ยอดเงินใช้จ่ายรวม</h3>
+                    <div id="kpiTotal">...</div>
+                </div>
+                <div class="apple-card kpi-card kpi-card-projects">
+                    <h3>งานที่เบิกครบ / งานทั้งหมด</h3>
+                    <div id="kpiProjects">-</div>
+                </div>
+                <div class="apple-card kpi-card kpi-card-transactions">
+                    <h3>จำนวนรายการ</h3>
+                    <div id="kpiTransactions">-</div>
+                </div>
+            </div>
             <details class="apple-card fully-paid-projects">
                 <summary>รายชื่องานที่เบิกครบแล้ว</summary>
                 <ul id="fullyPaidProjectsList"></ul>
@@ -1170,11 +1190,12 @@
 
         function setProjectDetailFilters(values) {
             projectDetailFilterIds.forEach((id, index) => {
+                if (id === 'filterProject') return;
                 const control = document.getElementById(id);
                 if (control._flatpickr) control._flatpickr.setDate(values[index], false);
                 else control.value = values[index];
-                if (id === 'filterProject') control.dispatchEvent(new Event('project-options-sync'));
             });
+            updateProjectOptions(values[1], values[0]);
         }
 
         function openActiveProject(name) {
@@ -1379,29 +1400,47 @@
                 yearFilter.value = 'all';
             }
 
-            let combinedProjects = [...Object.keys(projectBudgets), ...rawData.map(item => item.project)];
-            const uniqueProjects = [...new Set(combinedProjects)].filter(p => p !== '' && !p.startsWith('ID-')).sort();
-            
-            const projectFilter = document.getElementById('filterProject');
-            const currentSelected = projectFilter.value; 
-            projectFilter.innerHTML = '<option value="">-- แสดงทั้งหมด --</option>'; 
-            uniqueProjects.forEach(proj => projectFilter.appendChild(new Option(proj, proj)));
-            projectFilter.value = currentSelected;
-
             applyGlobalFilters();
+        }
+
+        function belongsToReportYear(item, year) {
+            return year === 'all' || String(item.dateObj?.getFullYear()) === year;
+        }
+
+        function updateProjectOptions(year, selected) {
+            const select = document.getElementById('filterProject');
+            const previous = select.value;
+            const names = new Set(year === 'all' ? Object.keys(projectBudgets) : []);
+            for (const item of rawData) {
+                if (belongsToReportYear(item, year)) names.add(item.project);
+            }
+            const projects = [...names].filter(name => name && !name.startsWith('ID-'))
+                .sort((a, b) => a.localeCompare(b, 'th'));
+            const next = projects.includes(selected ?? previous) ? (selected ?? previous) : '';
+            const options = [...select.options];
+            const listChanged = options.length !== projects.length + 1 ||
+                projects.some((name, index) => options[index + 1]?.value !== name);
+            if (listChanged) {
+                select.replaceChildren(new Option('ทุกโครงการ', ''), ...projects.map(name => new Option(name, name)));
+            }
+            if (listChanged || previous !== next) {
+                select.value = next;
+                select.dispatchEvent(new Event('project-options-sync'));
+            }
+            return next;
         }
 
         function applyGlobalFilters() {
             const startDateVal = $('#filterStartDate').val();
             const endDateVal = $('#filterEndDate').val();
-            const projectVal = $('#filterProject').val();
-            const yearVal = $('#filterYear').val();
+            const yearVal = $('#filterYear').val() || 'all';
+            const projectVal = updateProjectOptions(yearVal);
 
             let filteredData = rawData.filter(item => {
                 let isMatch = true;
                 if (projectVal && item.project !== projectVal) isMatch = false;
                 
-                if (yearVal !== 'all' && item.dateObj && item.dateObj.getFullYear().toString() !== yearVal) isMatch = false;
+                if (!belongsToReportYear(item, yearVal)) isMatch = false;
 
                 if (item.dateObj) {
                     if (startDateVal) { let sDate = new Date(startDateVal); sDate.setHours(0,0,0,0); if (item.dateObj < sDate) isMatch = false; }
@@ -1749,12 +1788,12 @@
                         <div class="project-money-body">
                             ${dateDisplayMobile}
                             <dl>
-                                <div><dt>งบประมาณ</dt><dd>${budgetStr}</dd></div>
-                                <div><dt>รายรับ</dt><dd>${pIncome.toLocaleString('th-TH', { minimumFractionDigits: 2 })}</dd></div>
-                                <div><dt>ใช้ไป (มีสลิป)</dt><dd>${pExpenseSlip.toLocaleString('th-TH', { minimumFractionDigits: 2 })}</dd></div>
-                                <div><dt>ใช้ไป (ไม่มีสลิป)</dt><dd>${pExpenseNoSlip.toLocaleString('th-TH', { minimumFractionDigits: 2 })}</dd></div>
-                                <div><dt>เหลืองบ</dt><dd>${remainStr}</dd></div>
-                                <div><dt>กระแสเงินสด</dt><dd>${cashOnHand.toLocaleString('th-TH', { minimumFractionDigits: 2 })}</dd></div>
+                                <div class="project-metric-budget"><dt>งบประมาณ</dt><dd>${budgetStr}</dd></div>
+                                <div class="project-metric-income"><dt>รายรับ</dt><dd>${pIncome.toLocaleString('th-TH', { minimumFractionDigits: 2 })}</dd></div>
+                                <div class="project-metric-slip"><dt>ใช้ไป (มีสลิป)</dt><dd>${pExpenseSlip.toLocaleString('th-TH', { minimumFractionDigits: 2 })}</dd></div>
+                                <div class="project-metric-noslip"><dt>ใช้ไป (ไม่มีสลิป)</dt><dd>${pExpenseNoSlip.toLocaleString('th-TH', { minimumFractionDigits: 2 })}</dd></div>
+                                <div class="project-metric-remaining"><dt>เหลืองบ</dt><dd>${remainStr}</dd></div>
+                                <div class="project-metric-cashflow${cashOnHand < 0 ? ' project-metric-negative' : ''}"><dt>กระแสเงินสด</dt><dd>${cashOnHand.toLocaleString('th-TH', { minimumFractionDigits: 2 })}</dd></div>
                             </dl>
                         </div>
                     </details>
@@ -2456,14 +2495,15 @@ function addProjectCombobox(selectId, { includeAll = false } = {}) {
 
 addProjectCombobox('filterProject', { includeAll: true });
 </script><script id="kpi-responsive-values">
-    document.querySelectorAll('.report-kpis [id^="kpi"]').forEach(value => {
-        const fit = () => {
-            const length = Math.max(1, [...value.textContent.trim()].length);
-            value.style.setProperty('--kpi-fit', String(1 / (length * .74)));
-        };
-        new MutationObserver(fit).observe(value, { childList: true, characterData: true, subtree: true });
-        fit();
-    });
+    const kpiGrid = document.querySelector('.report-kpis');
+    const kpiValues = [...kpiGrid.querySelectorAll('[id^="kpi"]')];
+    function fitKpiValues() {
+        const maxLength = Math.max(1, ...kpiValues.map(value => [...value.textContent.trim()].length));
+        kpiGrid.style.setProperty('--kpi-fit', String(1 / (maxLength * .74)));
+    }
+    const kpiObserver = new MutationObserver(fitKpiValues);
+    kpiValues.forEach(value => kpiObserver.observe(value, { childList: true, characterData: true, subtree: true }));
+    fitKpiValues();
 </script>
 </body>
 </html>
