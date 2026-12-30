@@ -14,6 +14,40 @@
     <title>ระบบบันทึกรายจ่ายและรายรับหน้างาน</title>
     <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
     <script src="https://cdn.tailwindcss.com"></script>
+<style id="project-combobox-style">
+@media screen {
+    .project-combobox { position: relative; }
+    .project-combobox > input { width: 100%; border: 1px solid #789387; border-radius: .75rem; padding: .7rem 3rem .7rem .85rem; }
+    .project-combobox-toggle {
+        position: absolute;
+        top: 0;
+        right: 0;
+        width: 2.75rem;
+        height: 100%;
+        border-radius: 0 .75rem .75rem 0;
+        color: #134d34;
+        background: transparent;
+    }
+    .project-combobox-list {
+        position: absolute;
+        z-index: 20;
+        inset-inline: 0;
+        top: calc(100% + .3rem);
+        max-height: 15rem;
+        overflow: auto;
+        background: #fff;
+        border: 1px solid #789387;
+        border-radius: .75rem;
+        box-shadow: 0 .5rem 1.3rem #172b2426;
+    }
+    .project-combobox-list [role="option"], .project-combobox-list > p { padding: .65rem .85rem; }
+    .project-combobox-list [role="option"] { cursor: pointer; }
+    .project-combobox-list [role="option"]:hover,
+    .project-combobox-list [role="option"].is-active,
+    .project-combobox-list [aria-selected="true"] { background: #e0f1e7; color: #134d34; }
+    .project-combobox-list[hidden], .project-combobox + select[hidden] { display: none; }
+}
+</style>
 </head>
 <body class="bg-slate-50 text-slate-800 antialiased min-h-screen flex flex-col justify-between">
 
@@ -386,6 +420,182 @@
         </div>
     </form>
 </dialog>
+<script>
+function addProjectCombobox(selectId, { includeAll = false } = {}) {
+    const select = document.getElementById(selectId);
+    const label = document.querySelector('label[for="' + selectId + '"]');
+    const root = document.createElement('div');
+    root.className = 'project-combobox';
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.id = selectId + 'Field';
+    input.placeholder = includeAll ? 'ทุกโครงการ · พิมพ์เพื่อค้นหา' : 'พิมพ์หรือเลือกชื่อโครงการ';
+    input.autocomplete = 'off';
+    input.required = select.required;
+    input.setAttribute('role', 'combobox');
+    input.setAttribute('aria-autocomplete', 'list');
+    input.setAttribute('aria-expanded', 'false');
+    const list = document.createElement('div');
+    list.id = selectId + 'List';
+    list.className = 'project-combobox-list';
+    list.setAttribute('role', 'listbox');
+    list.setAttribute('aria-label', 'ชื่อโครงการ');
+    list.hidden = true;
+    input.setAttribute('aria-controls', list.id);
+    const toggle = document.createElement('button');
+    toggle.type = 'button';
+    toggle.className = 'project-combobox-toggle';
+    toggle.setAttribute('aria-label', 'เปิดหรือปิดรายการโครงการ');
+    toggle.setAttribute('aria-controls', list.id);
+    toggle.setAttribute('aria-expanded', 'false');
+    toggle.textContent = '▾';
+    root.append(input, toggle, list);
+    select.before(root);
+    if (label) label.htmlFor = input.id;
+    else input.setAttribute('aria-label', 'หมวดหมู่ / โครงการ');
+    select.hidden = true;
+    select.required = false;
+
+    const normalize = value => value.normalize('NFKC').toLowerCase().trim().replace(/\s+/g, '');
+    const available = () => [...select.options].filter(option => (includeAll || option.value) && !option.disabled && !option.hidden);
+    let matches = [];
+    let active = -1;
+    let showAll = false;
+
+    function sync() {
+        input.value = select.value ? select.selectedOptions[0]?.text ?? select.value : '';
+        input.setCustomValidity('');
+    }
+
+    function setOpen(open) {
+        list.hidden = !open;
+        input.setAttribute('aria-expanded', String(open));
+        toggle.setAttribute('aria-expanded', String(open));
+        if (!open) input.removeAttribute('aria-activedescendant');
+    }
+
+    function choose(option) {
+        if (!option || !available().includes(option)) return;
+        select.value = option.value;
+        select.dispatchEvent(new Event('change', { bubbles: true }));
+        setOpen(false);
+        input.focus();
+    }
+
+    function render() {
+        const query = showAll ? '' : normalize(input.value);
+        matches = available().filter(option => !query || normalize(option.text).includes(query));
+        active = -1;
+        input.removeAttribute('aria-activedescendant');
+        list.replaceChildren();
+        matches.forEach((option, index) => {
+            const row = document.createElement('div');
+            row.id = list.id + '-' + index;
+            row.setAttribute('role', 'option');
+            row.setAttribute('aria-selected', String(option.value === select.value));
+            row.textContent = includeAll && !option.value ? 'ทุกโครงการ' : option.text;
+            row.addEventListener('click', () => choose(option));
+            list.append(row);
+        });
+        if (!matches.length) {
+            const message = document.createElement('p');
+            message.textContent = 'ไม่พบโครงการที่ตรงกับคำค้น';
+            list.append(message);
+        }
+    }
+
+    function open(all) {
+        showAll = all;
+        setOpen(true);
+        render();
+    }
+
+    function confirmTypedName() {
+        const typed = normalize(input.value);
+        if (!typed && select.value) {
+            select.value = '';
+            select.dispatchEvent(new Event('change', { bubbles: true }));
+            return;
+        }
+        if (select.value && typed === normalize(select.selectedOptions[0]?.text ?? '')) {
+            input.setCustomValidity('');
+            return;
+        }
+        const exact = available().filter(option => normalize(option.text) === typed);
+        if (typed && exact.length === 1) {
+            select.value = exact[0].value;
+            select.dispatchEvent(new Event('change', { bubbles: true }));
+        } else if (includeAll) {
+            sync();
+        } else {
+            input.setCustomValidity(typed ? 'กรุณาเลือกโครงการจากรายการ' : '');
+        }
+    }
+
+    input.addEventListener('input', () => {
+        input.setCustomValidity(input.value ? 'กรุณาเลือกโครงการจากรายการ' : '');
+        open(false);
+    });
+    toggle.addEventListener('click', () => {
+        if (!list.hidden) {
+            setOpen(false);
+            confirmTypedName();
+            return;
+        }
+        input.focus();
+        open(true);
+    });
+    input.addEventListener('keydown', event => {
+        if (event.key === 'Escape' && !list.hidden) {
+            event.preventDefault();
+            sync();
+            setOpen(false);
+        } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+            event.preventDefault();
+            if (list.hidden) open(!input.value || !!select.value);
+            if (!matches.length) return;
+            const step = event.key === 'ArrowDown' ? 1 : -1;
+            active = active < 0 ? (step > 0 ? 0 : matches.length - 1) : (active + step + matches.length) % matches.length;
+            for (const child of list.children) child.classList.remove('is-active');
+            const row = list.children[active];
+            row.classList.add('is-active');
+            input.setAttribute('aria-activedescendant', row.id);
+            row.scrollIntoView({ block: 'nearest' });
+        } else if (event.key === 'Enter' && !list.hidden) {
+            event.preventDefault();
+            if (active >= 0 || matches.length === 1) choose(matches[active < 0 ? 0 : active]);
+            else confirmTypedName();
+        }
+    });
+    root.addEventListener('focusout', event => {
+        if (event.relatedTarget && !root.contains(event.relatedTarget)) {
+            confirmTypedName();
+            setOpen(false);
+        }
+    });
+    document.addEventListener('pointerdown', event => {
+        if (!root.contains(event.target) && !list.hidden) {
+            confirmTypedName();
+            setOpen(false);
+        }
+    });
+    select.addEventListener('change', () => {
+        sync();
+        setOpen(false);
+    });
+    select.addEventListener('project-options-sync', () => {
+        sync();
+        setOpen(false);
+    });
+    new MutationObserver(() => {
+        if (!list.hidden) render();
+        else if (document.activeElement !== input) sync();
+    }).observe(select, { childList: true, subtree: true });
+    sync();
+}
+
+addProjectCombobox('projectSite');
+</script>
 <script id="shared-project-options">
     const sharedProjectSelect = document.getElementById('projectSite');
     const projectReload = document.getElementById('reloadProjectNames');
