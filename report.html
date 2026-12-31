@@ -680,6 +680,16 @@
     .kpi-card-expense { --kpi-bg: #fcebed; --kpi-ink: #9e2339; }
     .kpi-card-projects { --kpi-bg: #e3f5f2; --kpi-ink: #0e5c57; }
     .kpi-card-transactions { --kpi-bg: #fff1e0; --kpi-ink: #84400b; }
+    .report-page .report-label-compact { display: none; }
+    @media (max-width: 639px) {
+        .report-page .report-label-wide { display: none; }
+        .report-page .report-label-compact { display: inline; }
+        .report-page .finance-nav button { min-height: 44px; }
+        .report-page .finance-nav button span { white-space: nowrap; }
+        .report-page .report-kpis { gap: .55rem; }
+        .report-page .report-kpis .kpi-card { min-height: 0; gap: .35rem; padding: .6rem .7rem; }
+        .report-page .report-kpis h3 { font-size: clamp(.7rem, 3.2vw, .84rem); line-height: 1.35; overflow-wrap: normal; }
+    }
     @media (min-width: 1024px) {
         .report-page .report-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     }
@@ -798,6 +808,19 @@
     .monthly-flow-month { position: absolute; bottom: -1.45rem; left: 0; width: 100%; font-size: .72rem; white-space: nowrap; color: var(--finance-muted); }
     .monthly-flow-detail { min-height: 1.25em; padding-top: .55rem; color: var(--finance-ink); font-size: .83rem; overflow-wrap: anywhere; }
 </style>
+<style id="vehicle-repair-total-style">
+    .vehicle-repair-total {
+        display: grid;
+        gap: .15rem;
+        margin: .65rem 0 .25rem;
+        padding: .65rem .8rem;
+        border-radius: .65rem;
+        background: #e8f5eb;
+        color: #146341;
+    }
+    .vehicle-repair-total span { font-size: .82rem; }
+    .vehicle-repair-total strong { font-size: clamp(1.2rem, 4vw, 1.55rem); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+</style>
 </head>
 <body class="report-page flex flex-col h-screen">
 
@@ -809,9 +832,9 @@
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z"></path></svg>
                     <span>ภาพรวม</span>
                 </button>
-                <button type="button" data-report-view="transactions">
+                <button type="button" data-report-view="transactions" aria-label="รายการทั้งหมด">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h12 M8 12h12 M8 18h12 M4 6h.01 M4 12h.01 M4 18h.01"></path></svg>
-                    <span>รายการทั้งหมด</span>
+                    <span class="report-label-wide">รายการทั้งหมด</span><span class="report-label-compact" aria-hidden="true">รายการ</span>
                 </button>
                 <button type="button" data-report-view="monthly">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v15H4z M4 10h16 M8 3v5 M16 3v5 M8 15h2 M14 15h2"></path></svg>
@@ -876,7 +899,7 @@
                     <div id="kpiTotalBalance">...</div>
                 </div>
                 <div class="apple-card kpi-card kpi-card-budget">
-                    <h3>งบรวมงานปีนี้และงานข้ามปี</h3>
+                    <h3 aria-label="งบรวมงานปีนี้และงานข้ามปี"><span class="report-label-wide">งบรวมงานปีนี้และงานข้ามปี</span><span class="report-label-compact" aria-hidden="true">งบรวมโครงการ</span></h3>
                     <div id="kpiTotalBudget">...</div>
                 </div>
                 <div class="apple-card kpi-card kpi-card-income">
@@ -888,7 +911,7 @@
                     <div id="kpiTotal">...</div>
                 </div>
                 <div class="apple-card kpi-card kpi-card-projects">
-                    <h3>งานที่เบิกครบ / งานทั้งหมด</h3>
+                    <h3 aria-label="งานที่เบิกครบ / งานทั้งหมด"><span class="report-label-wide">งานที่เบิกครบ / งานทั้งหมด</span><span class="report-label-compact" aria-hidden="true">เบิกครบ / ทั้งหมด</span></h3>
                     <div id="kpiProjects">-</div>
                 </div>
                 <div class="apple-card kpi-card kpi-card-transactions">
@@ -1255,10 +1278,20 @@
             const money = new Intl.NumberFormat('th-TH', { style: 'currency', currency: 'THB' });
             const title = document.createElement('h2');
             title.textContent = 'ประวัติซ่อม';
-            const total = document.createElement('p');
-            total.textContent = repairs.length
-                ? repairs.length + ' รายการ · ค่าซ่อมรวม ' + money.format(repairs.reduce((sum, row) => sum + (row.amount ?? 0), 0))
-                : 'ยังไม่มีรายการซ่อม';
+            const total = document.createElement('div');
+            total.className = 'vehicle-repair-total';
+            const totalLabel = document.createElement('span');
+            totalLabel.textContent = 'ค่าซ่อมสะสมทั้งหมด';
+            const totalAmount = document.createElement('strong');
+            const paidRepairs = repairs.filter(row => Number.isFinite(row.amount));
+            totalAmount.textContent = repairs.length && !paidRepairs.length ? 'ไม่ระบุยอดรวม' :
+                money.format(paidRepairs.reduce((sum, row) => sum + row.amount, 0));
+            const totalCount = document.createElement('small');
+            totalCount.textContent = repairs.length ? repairs.length + ' รายการ' : 'ยังไม่มีรายการซ่อม';
+            if (paidRepairs.length && paidRepairs.length < repairs.length) {
+                totalCount.textContent += ' · ไม่ระบุยอด ' + (repairs.length - paidRepairs.length) + ' รายการ';
+            }
+            total.append(totalLabel, totalAmount, totalCount);
             vehicleHistory.append(title, total);
             const list = document.createElement('ul');
             for (const row of repairs) {
