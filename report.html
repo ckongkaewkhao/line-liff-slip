@@ -1022,13 +1022,10 @@
             <div id="allProjectsContainer" class="space-y-4"></div>
         </section>
         <section id="vehiclesContainer" class="vehicle-panel no-print" hidden aria-label="รายการรถ">
-            <details class="vehicle-data-tools">
-                <summary>จัดการข้อมูลรถ</summary>
-                <div class="vehicle-source">
-                    <label>เปิดไฟล์ CSV <input id="vehicleSourceFile" type="file" accept=".csv,text/csv"></label>
-                </div>
-            </details>
-            <p id="vehicleStatus" role="status">เปิด CSV จากชีตรถเพื่อดูข้อมูลในรายงานนี้</p>
+            <div class="vehicle-source">
+                <button type="button" class="vehicle-back" id="reloadVehicleData">โหลดข้อมูลรถใหม่</button>
+            </div>
+            <p id="vehicleStatus" role="status">กำลังเตรียมข้อมูลรถจาก Google Sheets</p>
             <div id="vehicleBrowser" hidden>
                 <button type="button" id="vehicleBack" class="vehicle-back" hidden></button>
                 <h2 id="vehicleStageTitle" class="vehicle-stage-title" tabindex="-1">ประเภทรถ</h2>
@@ -1105,23 +1102,54 @@
             vehicles: ['vehiclesContainer', 'รายการรถ']
         };
 
-        function readVehicleRows(csv) {
-            const columns = [
-                ['ประเภท', 'ประเภทรถ'], ['ทะเบียน', 'ทะเบียนรถ'], ['ยี่ห้อ'],
-                ['วันเดือนปี', 'วันที่ซ่อม'], ['รายการ', 'รายการซ่อม'],
-                ['ยอดชำระ', 'ค่าซ่อม (บาท)'], ['หมายเหตุ']
-            ];
-            const parsed = Papa.parse(csv, { header: true, skipEmptyLines: 'greedy', transformHeader: value => value.trim() });
-            const headers = columns.map(names => names.find(name => parsed.meta.fields?.includes(name)));
-            if (parsed.errors.length || headers.some(name => !name)) {
-                throw new Error('Invalid vehicle columns');
-            }
-            return parsed.data.map(row => {
-                const [type, plate, brand, date, details, cost, note] = headers.map(header => String(row[header] ?? '').trim());
-                const amount = cost ? Number(cost.replace(/,/g, '')) : null;
-                const driver = String(row['คนขับ'] ?? '').trim();
-                return { type, plate, brand, date, details, amount: Number.isFinite(amount) ? amount : null, note, driver };
+        const VEHICLE_SPREADSHEET_ID = '1BgYoPNnKhQggEHIE1xjz8knxBXuf-vp2GlyxCT1Bi_M';
+        const VEHICLE_REGISTRY_GID = '687601013';
+        const VEHICLE_REPAIRS_GID = '1081025236';
+        const vehicleText = (row, field) => String(row[field] ?? '').trim();
+
+        async function readVehicleSheet(gid, requiredFields) {
+            const url = 'https://docs.google.com/spreadsheets/d/' + VEHICLE_SPREADSHEET_ID +
+                '/export?format=csv&gid=' + gid + '&_cb=' + Date.now();
+            const response = await fetch(url, { cache: 'no-store', credentials: 'omit', signal: AbortSignal.timeout(15000) });
+            if (!response.ok) throw new Error('Vehicle sheet unavailable');
+            const parsed = Papa.parse(await response.text(), {
+                header: true, skipEmptyLines: 'greedy', transformHeader: name => name.trim()
             });
+            if (!requiredFields.every(field => parsed.meta.fields?.includes(field))) {
+                throw new Error('Unexpected vehicle sheet columns');
+            }
+            return parsed.data;
+        }
+
+        function mergeVehicleSheets(registry, repairs) {
+            const master = new Map();
+            const key = value => value.normalize('NFC').replace(/\s+/g, ' ').toLocaleLowerCase('th');
+            for (const row of registry) {
+                const plate = vehicleText(row, 'ทะเบียน/ชื่อ');
+                const type = vehicleText(row, 'ประเภทรถ');
+                if (!plate || !type || master.has(key(plate))) continue;
+                master.set(key(plate), { type, plate, brand: vehicleText(row, 'ยี่ห้อ') });
+            }
+            const history = repairs.flatMap(row => {
+                const details = vehicleText(row, 'รายการ');
+                if (!details) return [];
+                const plate = vehicleText(row, 'ทะเบียน/ชื่อ');
+                const vehicle = master.get(key(plate)) ?? {
+                    type: 'รายการที่ยังไม่ผูกกับทะเบียนรถ', plate: plate || 'ไม่ระบุทะเบียน/ชื่อ', brand: ''
+                };
+                const cost = vehicleText(row, 'ยอดชำระ');
+                const amount = cost ? Number(cost.replace(/,/g, '')) : null;
+                return [{
+                    ...vehicle, details, date: vehicleText(row, 'วันเดือนปี'),
+                    amount: Number.isFinite(amount) ? amount : null,
+                    driver: vehicleText(row, 'คนขับ'), operator: vehicleText(row, 'ผู้ขับ'),
+                    quantity: vehicleText(row, 'จำนวน'), unit: vehicleText(row, 'หน่วย'),
+                    unitPrice: vehicleText(row, 'ราคาต่อหน่วย'), orderedBy: vehicleText(row, 'ผู้สั่ง'),
+                    approvedBy: vehicleText(row, 'ผู้อนุมัติ'), paidBy: vehicleText(row, 'ผู้โอน'),
+                    vendor: vehicleText(row, 'ร้านที่สั่ง')
+                }];
+            });
+            return [...master.values(), ...history];
         }
 
         const vehicleCards = document.getElementById('vehicleCards');
@@ -1130,7 +1158,7 @@
         const vehicleHistory = document.getElementById('vehicleHistory');
         const vehicleStatus = document.getElementById('vehicleStatus');
         let vehicleRows = [];
-        const vehicleKey = row => row.plate || row.note.match(/^ชื่อเรียก:\s*([^·|]+)/)?.[1].trim() || '';
+        const vehicleKey = row => row.plate;
 
         function setVehicleRows(rows) {
             vehicleRows = rows.filter(row => row.type && vehicleKey(row));
@@ -1194,18 +1222,29 @@
             }
         }
 
-        document.getElementById('vehicleSourceFile').addEventListener('change', async event => {
-            const file = event.target.files[0];
-            if (!file) return;
+        const reloadVehicleData = document.getElementById('reloadVehicleData');
+
+        async function loadVehicleData() {
+            if (reloadVehicleData.disabled) return;
+            reloadVehicleData.disabled = true;
+            vehicleStatus.textContent = 'กำลังโหลดข้อมูลรถจาก Google Sheets…';
             try {
-                const hasVehicles = setVehicleRows(readVehicleRows(await file.text()));
-                vehicleStatus.textContent = hasVehicles ? 'แสดงข้อมูลจากไฟล์ CSV ที่เลือก' : 'ยังไม่มีแถวที่ระบุประเภทรถและทะเบียนหรือชื่อเรียก';
+                const [registry, repairs] = await Promise.all([
+                    readVehicleSheet(VEHICLE_REGISTRY_GID, ['ประเภทรถ', 'ทะเบียน/ชื่อ', 'ยี่ห้อ']),
+                    readVehicleSheet(VEHICLE_REPAIRS_GID, ['ทะเบียน/ชื่อ', 'วันเดือนปี', 'รายการ', 'ยอดชำระ'])
+                ]);
+                const hasVehicles = setVehicleRows(mergeVehicleSheets(registry, repairs));
+                vehicleStatus.textContent = hasVehicles ? 'ข้อมูลล่าสุดจาก Google Sheets' : 'ยังไม่มีข้อมูลรถหรือประวัติซ่อม';
             } catch {
-                vehicleStatus.textContent = 'อ่านไฟล์นี้ไม่ได้ กรุณาใช้ CSV จากแท็บประวัติซ่อม';
+                vehicleStatus.textContent = vehicleRows.length
+                    ? 'โหลดข้อมูลใหม่ไม่สำเร็จ กำลังแสดงข้อมูลที่โหลดไว้'
+                    : 'โหลดข้อมูลรถไม่สำเร็จ กรุณากดโหลดข้อมูลรถใหม่';
             } finally {
-                event.target.value = '';
+                reloadVehicleData.disabled = false;
             }
-        });
+        }
+
+        reloadVehicleData.addEventListener('click', loadVehicleData);
 
         function showVehicleHistory(type, key, brand) {
             setVehicleStage(brand ? key + ' · ' + brand : key, '← ' + type, () => showVehicleChoices(type));
@@ -1229,7 +1268,13 @@
                 const meta = document.createElement('small');
                 const amount = document.createElement('strong');
                 detail.textContent = row.details;
-                meta.textContent = [row.date, row.driver ? 'คนขับ ' + row.driver : '', row.note].filter(Boolean).join(' · ');
+                meta.textContent = [
+                    row.date, row.driver && 'คนขับ ' + row.driver, row.operator && 'ผู้ขับ ' + row.operator,
+                    row.quantity && ['จำนวน', row.quantity, row.unit].filter(Boolean).join(' '),
+                    row.unitPrice && 'ราคาต่อหน่วย ' + row.unitPrice + ' บาท',
+                    row.orderedBy && 'ผู้สั่ง ' + row.orderedBy, row.approvedBy && 'ผู้อนุมัติ ' + row.approvedBy,
+                    row.paidBy && 'ผู้โอน ' + row.paidBy, row.vendor && 'ร้าน ' + row.vendor
+                ].filter(Boolean).join(' · ');
                 amount.textContent = row.amount === null ? 'ไม่ระบุยอด' : money.format(row.amount);
                 description.append(detail, meta);
                 entry.append(description, amount);
@@ -1272,6 +1317,7 @@
             $('#reportPageTitle').text(reportViews[tabName][1]).trigger('focus');
             if (tabName === 'vehicles') {
                 document.getElementById('reportScope').textContent = 'ทะเบียนรถและประวัติซ่อม';
+                loadVehicleData();
                 return;
             }
 
