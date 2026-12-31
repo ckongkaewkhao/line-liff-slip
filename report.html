@@ -18,14 +18,11 @@
     
     <link rel="stylesheet" type="text/css" href="https://cdn.datatables.net/1.13.6/css/jquery.dataTables.min.css">
     <link rel="stylesheet" type="text/css" href="https://cdn.datatables.net/responsive/2.5.0/css/responsive.dataTables.min.css">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
     
     <script src="https://code.jquery.com/jquery-3.7.0.min.js"></script>
     <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
     <script src="https://cdn.datatables.net/responsive/2.5.0/js/dataTables.responsive.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
-    <script src="https://npmcdn.com/flatpickr/dist/l10n/th.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 
     <style id="dynamicPrintStyle">
@@ -55,7 +52,6 @@
         .g-input-sm { border: 1px solid #d2d2d7; border-radius: 8px; padding: 4px 8px; font-size: 14px; outline: none; height: 34px; }
         @media (min-width: 640px) { .g-input-sm { font-size: 12px; height: 28px; } }
         .g-input-sm:focus { border-color: #0071e3; box-shadow: 0 0 0 3px rgba(0, 113, 227, 0.15); }
-        .flatpickr-input[readonly] { background-color: #ffffff; cursor: pointer; } 
 
         table.dataTable thead th { 
             background-color: #ffffff !important; color: #86868b !important; 
@@ -419,7 +415,7 @@
     .deadline-alert { color: #a52942; font-weight: 650; }
     .finance-tools {
         display: grid;
-        grid-template-columns: minmax(0, 2fr) minmax(6rem, 1fr) minmax(0, 2fr);
+        grid-template-columns: minmax(0, 2fr) repeat(2, minmax(6rem, 1fr));
         align-items: start;
         gap: .85rem;
         margin-bottom: 1.2rem;
@@ -428,8 +424,7 @@
         border-radius: 1rem;
         background: white;
     }
-    .finance-field, .finance-dates label { display: grid; gap: .3rem; min-width: 0; font-size: .8rem; font-weight: 650; }
-    .finance-dates { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
+    .finance-field { display: grid; gap: .3rem; min-width: 0; font-size: .8rem; font-weight: 650; }
     .finance-tools select, .finance-tools input {
         width: 100%;
         min-height: 42px;
@@ -441,7 +436,6 @@
     }
     .finance-actions { grid-column: 1 / -1; display: flex; gap: .4rem; flex-wrap: wrap; }
     .finance-actions button { min-height: 42px; padding: .4rem .8rem; border-radius: .65rem; background: #f0eef9; font-size: .83rem; font-weight: 650; }
-    .finance-actions .finance-export { background: var(--finance-accent); color: white; }
     .project-overview { display: grid; gap: 1rem; }
     .project-overview > div { min-width: 0; }
     .budget-usage { min-width: 0; padding: clamp(1rem, 2.5vw, 1.5rem); align-self: start; }
@@ -634,8 +628,8 @@
     @media (max-width: 639px) {
         .finance-nav { width: 100%; }
         .finance-nav button { flex-direction: column; gap: .2rem; padding: .4rem .1rem; font-size: .72rem; }
-        .finance-tools { grid-template-columns: minmax(0, 1fr) minmax(5rem, .35fr); }
-        .finance-dates { grid-column: 1 / -1; }
+        .finance-tools { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .finance-tools > .finance-field:first-child { grid-column: 1 / -1; }
     }
 }
 
@@ -775,6 +769,35 @@
     .report-page .project-combobox-list[hidden], .report-page .project-combobox + select[hidden] { display: none; }
 }
 </style>
+<style id="monthly-flow-style">
+    .monthly-flow { margin-top: 1rem; padding: clamp(.9rem, 2vw, 1.4rem); }
+    .monthly-flow-heading { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .6rem; margin-bottom: .4rem; }
+    .monthly-flow-heading h2 { font-size: clamp(1rem, 2vw, 1.2rem); font-weight: 700; }
+    .monthly-flow-heading label { display: flex; align-items: center; gap: .45rem; font-size: .85rem; }
+    .monthly-flow-heading select { min-height: 2.3rem; padding: .25rem .6rem; border: 1px solid var(--finance-line); border-radius: .55rem; background: #fff; }
+    .monthly-flow .is-income { --series-fill: #45a68a; }
+    .monthly-flow .is-expense { --series-fill: #d7667e; }
+    .monthly-flow-legend { display: flex; flex-wrap: wrap; gap: .9rem; margin: .25rem 0 .65rem; font-size: .8rem; }
+    .monthly-flow-legend span { display: inline-flex; align-items: center; gap: .35rem; }
+    .monthly-flow-legend span::before { content: ""; width: .65rem; height: .65rem; border-radius: .18rem; background: var(--series-fill); }
+    .monthly-flow-scroll { overflow-x: auto; padding: .55rem .1rem .3rem; }
+    .monthly-flow-layout { display: grid; grid-template-columns: 3.4rem minmax(0, 1fr); min-width: 39rem; padding-bottom: 1.75rem; }
+    .monthly-flow-axis, .monthly-flow-plot { position: relative; height: clamp(10rem, 24vw, 15rem); }
+    .monthly-flow-axis span { position: absolute; right: .5rem; transform: translateY(50%); white-space: nowrap; font-size: .7rem; color: var(--finance-muted); font-variant-numeric: tabular-nums; }
+    .monthly-flow-grid { position: absolute; inset: 0; pointer-events: none; }
+    .monthly-flow-grid span { position: absolute; left: 0; right: 0; border-top: 1px solid var(--finance-line); }
+    .monthly-flow-grid .monthly-flow-zero { border-color: var(--finance-muted); }
+    .monthly-flow-chart { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); margin: 0; padding: 0; list-style: none; }
+    .monthly-flow-chart li { min-width: 0; height: 100%; }
+    .monthly-flow-chart button { display: block; position: relative; width: 100%; height: 100%; background: transparent; border: 0; border-radius: .25rem; cursor: pointer; }
+    .monthly-flow-chart button:hover, .monthly-flow-chart button[aria-pressed="true"] { background: rgb(78 61 167 / 7%); }
+    .monthly-flow-chart button:focus-visible { outline: 2px solid var(--finance-accent); outline-offset: -2px; }
+    .monthly-flow-bar { position: absolute; width: min(24%, 1.25rem); background: var(--series-fill); border-radius: .18rem .18rem 0 0; }
+    .monthly-flow-bar.is-income { right: calc(50% + .08rem); }
+    .monthly-flow-bar.is-expense { left: calc(50% + .08rem); }
+    .monthly-flow-month { position: absolute; bottom: -1.45rem; left: 0; width: 100%; font-size: .72rem; white-space: nowrap; color: var(--finance-muted); }
+    .monthly-flow-detail { min-height: 1.25em; padding-top: .55rem; color: var(--finance-ink); font-size: .83rem; overflow-wrap: anywhere; }
+</style>
 </head>
 <body class="report-page flex flex-col h-screen">
 
@@ -820,16 +843,30 @@
                 <label for="filterYear">ปี</label>
                 <select id="filterYear"><option value="all">ทุกปี</option></select>
             </div>
-            <div class="finance-dates" id="dateFilterGroup">
-                <label for="filterStartDate">ตั้งแต่<input type="text" id="filterStartDate" placeholder="วันเริ่ม"></label>
-                <label for="filterEndDate">ถึง<input type="text" id="filterEndDate" placeholder="วันสิ้นสุด"></label>
+            <div class="finance-field">
+                <label for="filterMonth">เดือน</label>
+                <select id="filterMonth">
+                    <option value="all">ทุกเดือน</option>
+                    <option value="1">มกราคม</option>
+                    <option value="2">กุมภาพันธ์</option>
+                    <option value="3">มีนาคม</option>
+                    <option value="4">เมษายน</option>
+                    <option value="5">พฤษภาคม</option>
+                    <option value="6">มิถุนายน</option>
+                    <option value="7">กรกฎาคม</option>
+                    <option value="8">สิงหาคม</option>
+                    <option value="9">กันยายน</option>
+                    <option value="10">ตุลาคม</option>
+                    <option value="11">พฤศจิกายน</option>
+                    <option value="12">ธันวาคม</option>
+                </select>
             </div>
             <div class="finance-actions">
                 <button type="button" id="toggleDateSort"><span id="sortIcon">↓</span> <span id="sortLabel">ใหม่ → เก่า</span></button>
                 <button type="button" id="resetFilters">ล้างตัวกรอง</button>
                 <button type="button" onclick="fetchGoogleSheetData()">โหลดข้อมูลใหม่</button>
                 <button type="button" onclick="exportFormalReport()">พิมพ์รายงาน</button>
-                <button type="button" class="finance-export" onclick="exportToExcel()">ดาวน์โหลด Excel</button>
+                <button type="button" onclick="exportToExcel()">ดาวน์โหลด Excel</button>
             </div>
         </section>
         <section id="dashboardContainer" class="report-panel print-hidden-section">
@@ -859,6 +896,23 @@
                     <div id="kpiTransactions">-</div>
                 </div>
             </div>
+            <section class="apple-card monthly-flow" aria-labelledby="monthlyFlowTitle">
+                <div class="monthly-flow-heading">
+                    <h2 id="monthlyFlowTitle">รายรับและรายจ่ายรายเดือน</h2>
+                    <label>ปี <select id="monthlyFlowYear"></select></label>
+                </div>
+                <div class="monthly-flow-legend"><span class="is-income">รายรับ</span><span class="is-expense">รายจ่าย</span></div>
+                <div class="monthly-flow-scroll" tabindex="0" aria-label="กราฟเปรียบเทียบรายเดือน เลื่อนแนวนอนเพื่อดูครบ 12 เดือน">
+                    <div class="monthly-flow-layout">
+                        <div id="monthlyFlowAxis" class="monthly-flow-axis" aria-hidden="true"></div>
+                        <div class="monthly-flow-plot">
+                            <div id="monthlyFlowGrid" class="monthly-flow-grid" aria-hidden="true"></div>
+                            <ul id="monthlyFlowChart" class="monthly-flow-chart" aria-label="ยอดรายรับและรายจ่ายแต่ละเดือน"></ul>
+                        </div>
+                    </div>
+                </div>
+                <p id="monthlyFlowDetail" class="monthly-flow-detail" aria-live="polite"></p>
+            </section>
             <details class="apple-card fully-paid-projects">
                 <summary>รายชื่องานที่เบิกครบแล้ว</summary>
                 <ul id="fullyPaidProjectsList"></ul>
@@ -1006,15 +1060,14 @@
             
             fetchGoogleSheetData();
 
-            const fpOptions = { dateFormat: "Y-m-d", altInput: true, altFormat: "d/m/Y", locale: "th", disableMobile: "true", onChange: applyGlobalFilters };
-            flatpickr("#filterStartDate", fpOptions);
-            flatpickr("#filterEndDate", fpOptions);
-
-            $('#filterProject, #filterYear').on('change', applyGlobalFilters);
+            $('#filterProject, #filterYear, #filterMonth').on('change', applyGlobalFilters);
+            $('#monthlyFlowYear').on('change', function () {
+                $('#filterYear').val(this.value);
+                applyGlobalFilters();
+            });
             
             $('#resetFilters').on('click', function() {
-                document.querySelector('#filterStartDate')._flatpickr.clear();
-                document.querySelector('#filterEndDate')._flatpickr.clear();
+                $('#filterMonth').val('all');
                 $('#filterProject').val('');
                 document.getElementById('filterProject').dispatchEvent(new Event('project-options-sync'));
                 
@@ -1186,21 +1239,19 @@
         }
 
         let overviewFilters;
-        const projectDetailFilterIds = ['filterProject', 'filterYear', 'filterStartDate', 'filterEndDate'];
+        const projectDetailFilterIds = ['filterProject', 'filterYear', 'filterMonth'];
 
         function setProjectDetailFilters(values) {
             projectDetailFilterIds.forEach((id, index) => {
                 if (id === 'filterProject') return;
-                const control = document.getElementById(id);
-                if (control._flatpickr) control._flatpickr.setDate(values[index], false);
-                else control.value = values[index];
+                document.getElementById(id).value = values[index];
             });
             updateProjectOptions(values[1], values[0]);
         }
 
         function openActiveProject(name) {
             overviewFilters = projectDetailFilterIds.map(id => document.getElementById(id).value);
-            setProjectDetailFilters([name, 'all', '', '']);
+            setProjectDetailFilters([name, 'all', 'all']);
             switchTab('allprojects');
         }
 
@@ -1431,8 +1482,8 @@
         }
 
         function applyGlobalFilters() {
-            const startDateVal = $('#filterStartDate').val();
-            const endDateVal = $('#filterEndDate').val();
+            const monthSelect = document.getElementById('filterMonth');
+            const monthVal = monthSelect.value;
             const yearVal = $('#filterYear').val() || 'all';
             const projectVal = updateProjectOptions(yearVal);
 
@@ -1442,10 +1493,7 @@
                 
                 if (!belongsToReportYear(item, yearVal)) isMatch = false;
 
-                if (item.dateObj) {
-                    if (startDateVal) { let sDate = new Date(startDateVal); sDate.setHours(0,0,0,0); if (item.dateObj < sDate) isMatch = false; }
-                    if (endDateVal) { let eDate = new Date(endDateVal); eDate.setHours(23,59,59,999); if (item.dateObj > eDate) isMatch = false; }
-                }
+                if (monthVal !== 'all' && (!item.dateObj || item.dateObj.getMonth() + 1 !== Number(monthVal))) isMatch = false;
                 return isMatch;
             });
 
@@ -1467,14 +1515,13 @@
             currentFilteredData = filteredData;
             const scopeProject = projectVal || 'ทุกโครงการ';
             const scopeYear = yearVal === 'all' ? 'ทุกปี' : yearVal;
-            const scopeDates = startDateVal || endDateVal
-                ? ' · ' + (startDateVal || 'วันแรก') + ' ถึง ' + (endDateVal || 'ล่าสุด')
-                : '';
-            if (currentView !== 'vehicles') document.getElementById('reportScope').textContent = scopeProject + ' · ' + scopeYear + scopeDates;
+            const scopeMonth = monthVal === 'all' ? '' : ' · ' + monthSelect.selectedOptions[0].textContent;
+            if (currentView !== 'vehicles') document.getElementById('reportScope').textContent = scopeProject + ' · ' + scopeYear + scopeMonth;
             updateDashboards(filteredData);
             if (currentView === 'dashboard') {
                 const receivedTotals = accumulateProjectIncome(rawData);
                 renderYearProjectMetrics(filteredData, receivedTotals, yearVal, projectVal);
+                renderMonthlyFlow(yearVal, projectVal);
                 renderActiveProjects(projectVal, receivedTotals);
             }
             
@@ -1483,6 +1530,82 @@
             } else if (currentView === 'allprojects') {
                 generateAllProjectsReport();
             }
+        }
+
+        function projectMoneyKind(item) {
+            if (item.slipType === 'รายรับ') return 'income';
+            if (item.slipType === 'ไม่มีสลิป') return 'expense';
+            const boq = (item.boq || '').replace(/\s/g, '');
+            return boq.includes('ค่าใช้จ่ายแฝง') || boq.includes('ค่าใช้จ่ายเเฝง') ? null : 'expense';
+        }
+
+        function summarizeMonthlyFlow(data, year, project) {
+            const months = Array.from({ length: 12 }, () => ({ income: 0, expense: 0 }));
+            for (const item of data) {
+                if (!item.dateObj || String(item.dateObj.getFullYear()) !== year || (project && item.project !== project)) continue;
+                const kind = projectMoneyKind(item);
+                if (kind) months[item.dateObj.getMonth()][kind] += item.amount;
+            }
+            return months;
+        }
+
+        function renderMonthlyFlow(reportYear, project) {
+            const yearSelect = document.getElementById('monthlyFlowYear');
+            const years = Array.from(document.getElementById('filterYear').options, option => option.value)
+                .filter(year => year !== 'all').sort((a, b) => Number(b) - Number(a));
+            if (!years.length) years.push(String(new Date().getFullYear()));
+            if (Array.from(yearSelect.options, option => option.value).join() !== years.join()) {
+                yearSelect.replaceChildren(...years.map(year => new Option(year, year)));
+            }
+            const year = years.includes(reportYear) ? reportYear : years[0];
+            yearSelect.value = year;
+            yearSelect.disabled = years.length < 2;
+            const months = summarizeMonthlyFlow(rawData, year, project);
+            const values = months.flatMap(month => [month.income, month.expense]);
+            const min = Math.min(0, ...values);
+            const max = Math.max(0, ...values);
+            const range = max - min || 1;
+            const rawStep = range / 4;
+            const unit = 10 ** Math.floor(Math.log10(rawStep));
+            const step = ([1, 2, 5, 10].find(factor => factor * unit >= rawStep) || 10) * unit;
+            const bottom = Math.floor(min / step) * step;
+            const top = Math.max(bottom + step, Math.ceil(max / step) * step);
+            const span = top - bottom;
+            const position = value => (value - bottom) / span * 100;
+            const compact = new Intl.NumberFormat('th-TH', { notation: 'compact', maximumFractionDigits: 2 });
+            const currency = new Intl.NumberFormat('th-TH', { style: 'currency', currency: 'THB' });
+            const chart = document.getElementById('monthlyFlowChart');
+            const detail = document.getElementById('monthlyFlowDetail');
+            const axis = document.getElementById('monthlyFlowAxis');
+            const grid = document.getElementById('monthlyFlowGrid');
+            const monthOptions = document.getElementById('filterMonth').options;
+            const shortMonths = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+            const ticks = Array.from({ length: Math.round(span / step) + 1 }, (_, index) => bottom + index * step);
+            axis.innerHTML = ticks.map(value =>
+                '<span style="bottom:' + position(value) + '%">' + compact.format(value) + '</span>').join('');
+            grid.innerHTML = ticks.map(value =>
+                '<span class="' + (Math.abs(value) < step / 1000 ? 'monthly-flow-zero' : '') +
+                '" style="bottom:' + position(value) + '%"></span>').join('');
+
+            const bar = (value, kind) => '<span aria-hidden="true" class="monthly-flow-bar ' + kind +
+                '" style="bottom:' + position(Math.min(0, value)) + '%;height:' +
+                Math.abs(value) / span * 100 + '%"></span>';
+            chart.innerHTML = months.map(({ income, expense }, index) => {
+                const description = monthOptions[index + 1].textContent + ' · รายรับ ' +
+                    currency.format(income) + ' · รายจ่าย ' + currency.format(expense);
+                return '<li><button type="button" aria-pressed="false" aria-label="' + escapeHtml(description) +
+                    '" title="' + escapeHtml(description) + '">' + bar(income, 'is-income') +
+                    bar(expense, 'is-expense') + '<span class="monthly-flow-month" aria-hidden="true">' +
+                    shortMonths[index] + '</span></button></li>';
+            }).join('');
+            const buttons = Array.from(chart.querySelectorAll('button'));
+            const selectMonth = button => {
+                for (const other of buttons) other.setAttribute('aria-pressed', String(other === button));
+                detail.textContent = button.getAttribute('aria-label');
+            };
+            for (const button of buttons) button.addEventListener('click', () => selectMonth(button));
+            const firstWithData = months.findIndex(month => month.income || month.expense);
+            selectMonth(buttons[Math.max(0, firstWithData)]);
         }
 
         function accumulateProjectIncome(data) {
@@ -1993,25 +2116,8 @@
                 if (!projectGroups[item.project]) projectGroups[item.project] = { items: [], expense: 0, income: 0 };
                 projectGroups[item.project].items.push(item);
                 
-                let isHiddenCost = false;
-                if (item.boq) {
-                    let boqStr = item.boq.replace(/\s/g, '');
-                    if (boqStr.includes('ค่าใช้จ่ายแฝง') || boqStr.includes('ค่าใช้จ่ายเเฝง')) {
-                        isHiddenCost = true;
-                    }
-                }
-
-                if (item.slipType === "รายรับ") {
-                    projectGroups[item.project].income += item.amount;
-                } else {
-                    if (item.slipType === "ไม่มีสลิป") {
-                        projectGroups[item.project].expense += item.amount;
-                    } else {
-                        if (!isHiddenCost) {
-                            projectGroups[item.project].expense += item.amount;
-                        }
-                    }
-                }
+                const kind = projectMoneyKind(item);
+                if (kind) projectGroups[item.project][kind] += item.amount;
             });
 
             let html = `<div class="no-print text-[#1d1d1f] text-[18px] md:text-[22px] font-bold bg-white p-4 rounded-xl border border-[#e5e5ea] mb-4 shadow-sm flex items-center gap-2">
