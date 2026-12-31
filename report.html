@@ -901,7 +901,7 @@
                     <h2 id="monthlyFlowTitle">รายรับและรายจ่ายรายเดือน</h2>
                     <label>ปี <select id="monthlyFlowYear"></select></label>
                 </div>
-                <div class="monthly-flow-legend"><span class="is-income">รายรับ</span><span class="is-expense">รายจ่าย</span></div>
+                <div class="monthly-flow-legend"><span class="is-income">เงินเข้าสุทธิ</span><span class="is-expense">รายจ่าย</span></div>
                 <div class="monthly-flow-scroll" tabindex="0" aria-label="กราฟเปรียบเทียบรายเดือน เลื่อนแนวนอนเพื่อดูครบ 12 เดือน">
                     <div class="monthly-flow-layout">
                         <div id="monthlyFlowAxis" class="monthly-flow-axis" aria-hidden="true"></div>
@@ -1535,8 +1535,12 @@
         function projectMoneyKind(item) {
             if (item.slipType === 'รายรับ') return 'income';
             if (item.slipType === 'ไม่มีสลิป') return 'expense';
+            return isAllocatedExpense(item) ? null : 'expense';
+        }
+
+        function isAllocatedExpense(item) {
             const boq = (item.boq || '').replace(/\s/g, '');
-            return boq.includes('ค่าใช้จ่ายแฝง') || boq.includes('ค่าใช้จ่ายเเฝง') ? null : 'expense';
+            return boq.includes('ค่าใช้จ่ายแฝง') || boq.includes('ค่าใช้จ่ายเเฝง');
         }
 
         function isMonthlyExpense(item) {
@@ -1550,6 +1554,7 @@
                 const month = months[item.dateObj.getMonth()];
                 if (item.slipType === 'รายรับ') month.income += item.amount;
                 else if (isMonthlyExpense(item)) month.expense += item.amount;
+                else if (item.slipType === 'ไม่มีสลิป' && !isAllocatedExpense(item)) month.income -= item.amount;
             }
             return months;
         }
@@ -1596,7 +1601,7 @@
                 '" style="bottom:' + position(Math.min(0, value)) + '%;height:' +
                 Math.abs(value) / span * 100 + '%"></span>';
             chart.innerHTML = months.map(({ income, expense }, index) => {
-                const description = monthOptions[index + 1].textContent + ' · รายรับ ' +
+                const description = monthOptions[index + 1].textContent + ' · เงินเข้าสุทธิ ' +
                     currency.format(income) + ' · รายจ่าย ' + currency.format(expense);
                 return '<li><button type="button" aria-pressed="false" aria-label="' + escapeHtml(description) +
                     '" title="' + escapeHtml(description) + '">' + bar(income, 'is-income') +
