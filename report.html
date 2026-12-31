@@ -821,6 +821,20 @@
     .vehicle-repair-total span { font-size: .82rem; }
     .vehicle-repair-total strong { font-size: clamp(1.2rem, 4vw, 1.55rem); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 </style>
+<style id="compact-vehicle-cards">
+@media screen and (max-width: 639px) {
+    .vehicle-cards { gap: .55rem; }
+    .vehicle-card {
+        aspect-ratio: auto;
+        min-height: 4.6rem;
+        gap: .2rem;
+        padding: .6rem .75rem;
+        border-radius: .7rem;
+    }
+    .vehicle-card strong { font-size: .95rem; line-height: 1.35; }
+    .vehicle-card span { font-size: .8rem; line-height: 1.35; }
+}
+</style>
 </head>
 <body class="report-page flex flex-col h-screen">
 
