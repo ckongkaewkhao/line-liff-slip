@@ -1539,12 +1539,17 @@
             return boq.includes('ค่าใช้จ่ายแฝง') || boq.includes('ค่าใช้จ่ายเเฝง') ? null : 'expense';
         }
 
+        function isMonthlyExpense(item) {
+            return item.slipType !== 'ไม่มีสลิป' && projectMoneyKind(item) === 'expense';
+        }
+
         function summarizeMonthlyFlow(data, year, project) {
             const months = Array.from({ length: 12 }, () => ({ income: 0, expense: 0 }));
             for (const item of data) {
                 if (!item.dateObj || String(item.dateObj.getFullYear()) !== year || (project && item.project !== project)) continue;
-                const kind = projectMoneyKind(item);
-                if (kind) months[item.dateObj.getMonth()][kind] += item.amount;
+                const month = months[item.dateObj.getMonth()];
+                if (item.slipType === 'รายรับ') month.income += item.amount;
+                else if (isMonthlyExpense(item)) month.expense += item.amount;
             }
             return months;
         }
@@ -2017,18 +2022,8 @@
             $('#monthlyTitle').text(`สรุปค่าใช้จ่ายรายเดือน (${yearText})`);
             
             currentFilteredData.forEach(item => {
-                if (!item.dateObj) return;
-                
-                let isHiddenCost = false;
-                if (item.boq) {
-                    let boqStr = item.boq.replace(/\s/g, '');
-                    if (boqStr.includes('ค่าใช้จ่ายแฝง') || boqStr.includes('ค่าใช้จ่ายเเฝง')) {
-                        isHiddenCost = true;
-                    }
-                }
+                if (!item.dateObj || !isMonthlyExpense(item)) return;
 
-                if (item.slipType === "ไม่มีสลิป" || item.slipType === "รายรับ" || isHiddenCost) return; 
-                
                 let m = item.dateObj.getMonth(); 
                 let p = item.project;
                 
