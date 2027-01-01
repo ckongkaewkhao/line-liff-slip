@@ -48,6 +48,25 @@
     .project-combobox-list[hidden], .project-combobox + select[hidden] { display: none; }
 }
 </style>
+<style id="stock-style">
+.stock-panel { background: white; border: 1px solid #dce6df; border-radius: 1rem; padding: 1rem; margin-top: .75rem; }
+.stock-panel[hidden], #billProjectTools[hidden], #slipForm[hidden] { display: none !important; }
+#btnModeStock[aria-expanded="true"] { background: #c4f58e; color: #21422d; }
+.stock-panel h2 { font-size: 1.15rem; font-weight: 750; }
+.stock-panel p { margin: .35rem 0 .6rem; font-size: .85rem; color: #44594c; }
+.stock-list { margin: .6rem 0 1rem; padding: 0; list-style: none; max-height: 19rem; overflow: auto; }
+.stock-list button { display: flex; justify-content: space-between; gap: .7rem; width: 100%; min-height: 44px; align-items: center; text-align: left; border-bottom: 1px solid #e5ede7; }
+.stock-list strong { flex-shrink: 0; color: #176040; font-variant-numeric: tabular-nums; }
+.stock-editor { display: grid; gap: .55rem; }
+.stock-editor label { display: grid; gap: .2rem; font-size: .85rem; font-weight: 650; }
+.stock-editor input { width: 100%; min-width: 0; min-height: 44px; border: 1px solid #cbdacf; border-radius: .55rem; padding: .45rem .6rem; background: white; }
+.stock-actions { display: grid; grid-template-columns: 1fr 1fr; gap: .45rem; }
+.stock-actions button { min-height: 44px; border-radius: .55rem; font-weight: 700; color: #12452d; background: #dff4e6; }
+.stock-actions button[value="out"] { color: #902d38; background: #fcebee; }
+.stock-actions button:disabled { opacity: .55; }
+.stock-reload { min-height: 44px; padding: 0 .3rem; color: #176040; }
+
+</style>
 </head>
 <body class="bg-slate-50 text-slate-800 antialiased min-h-screen flex flex-col justify-between">
 
@@ -67,9 +86,11 @@
             <button id="btnModeRevenue" type="button" class="flex-1 py-2 text-[12px] md:text-sm font-bold rounded-lg text-slate-500 hover:text-slate-700 transition-all">
                 💰 รายรับ
             </button>
+            <button id="btnModeStock" type="button" aria-controls="stockPanel" aria-expanded="false" class="flex-1 py-2 text-[12px] md:text-sm font-bold rounded-lg text-slate-500">Stock</button>
         </div>
 
-        <div class="mb-3 flex justify-end">
+        <section id="stockPanel" class="stock-panel" hidden aria-labelledby="stockHeading"></section>
+        <div id="billProjectTools" class="mb-3 flex justify-end">
             <button type="button" id="addProjectFromForm" aria-controls="projectEditor" class="min-h-11 rounded-lg bg-emerald-50 px-3 py-2 text-sm font-semibold text-emerald-800 hover:bg-emerald-100">＋ เพิ่มโครงการ</button>
         </div>
         <form id="slipForm" class="bg-white rounded-2xl p-5 shadow-sm space-y-4 border border-slate-100">
@@ -765,6 +786,155 @@ addProjectCombobox('projectSite');
     window.addEventListener('pageshow', event => {
         if (event.persisted) loadSharedProjectNames();
     });
+</script>
+<script id="stock-ui">
+(() => {
+    const panel = document.getElementById('stockPanel');
+    const mode = document.getElementById('btnModeStock');
+    const bill = document.getElementById('slipForm');
+    const billTools = document.getElementById('billProjectTools');
+    const billModes = ['btnModeSlip', 'btnModeNoSlip', 'btnModeRevenue'].map(id => document.getElementById(id));
+    const format = new Intl.NumberFormat('th-TH');
+    let busy = false;
+    let pending;
+
+    panel.innerHTML = `<h2 id="stockHeading">สินค้าใน Stock</h2>
+        <p id="stockStatus" role="status"></p>
+        <button type="button" class="stock-reload">โหลดยอดล่าสุด</button>
+        <ul class="stock-list" aria-label="ยอดคงเหลือ"></ul>
+        <form class="stock-editor">
+            <label>ชื่อของ<input name="item" maxlength="100" required placeholder="เลือกจากรายการ หรือพิมพ์ชื่อของใหม่"></label>
+            <label>จำนวนชิ้น<input name="quantity" type="number" min="1" max="1000000" step="1" inputmode="numeric" required></label>
+            <label>วันที่ทำรายการ<input name="date" type="date" required></label>
+            <label>ผู้เบิก<input name="actor" maxlength="80" autocomplete="name" required></label>
+            <div class="stock-actions">
+                <button type="submit" value="in">＋ รับเข้า</button>
+                <button type="submit" value="out">− เบิกออก</button>
+            </div>
+        </form>`;
+    const status = panel.querySelector('#stockStatus');
+    const list = panel.querySelector('.stock-list');
+    const editor = panel.querySelector('form');
+    const controls = [...panel.querySelectorAll('button[type="submit"], .stock-reload')];
+    const itemInput = editor.elements.namedItem('item');
+    const quantityInput = editor.elements.namedItem('quantity');
+    const dateInput = editor.elements.namedItem('date');
+    dateInput.value = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Bangkok', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+    const actorInput = editor.elements.namedItem('actor');
+
+    function setBusy(value) {
+        busy = value;
+        controls.forEach(button => { button.disabled = value; });
+    }
+
+    async function request(action, movement) {
+        let result;
+        try {
+            const response = await fetch(GAS_WEB_APP_URL, {
+                method: 'POST',
+                body: JSON.stringify({ action, ...movement }),
+                signal: AbortSignal.timeout(15000)
+            });
+            if (!response.ok) throw new Error();
+            result = await response.json();
+        } catch {
+            throw new Error('เซิร์ฟเวอร์ยังไม่ยืนยันรายการ ลองส่งข้อมูลเดิมอีกครั้งเพื่อใช้เลขอ้างอิงเดิม');
+        }
+        if (result.success === false) throw new Error(result.error || 'บันทึกไม่สำเร็จ');
+        if (!Array.isArray(result.items)) throw new Error('ระบบ Stock ยังไม่ตอบกลับ');
+        return result.items;
+    }
+
+    function render(items) {
+        list.replaceChildren();
+        if (!items.length) {
+            const entry = document.createElement('li');
+            entry.textContent = 'ยังไม่มีของใน Stock';
+            list.append(entry);
+        }
+        for (const item of [...items].sort((a, b) => a.name.localeCompare(b.name, 'th'))) {
+            const entry = document.createElement('li');
+            const button = document.createElement('button');
+            const name = document.createElement('span');
+            const quantity = document.createElement('strong');
+            button.type = 'button';
+            name.textContent = item.name;
+            quantity.textContent = format.format(item.quantity) + ' ชิ้น';
+            button.append(name, quantity);
+            button.addEventListener('click', () => {
+                itemInput.value = item.name;
+                quantityInput.focus();
+            });
+            entry.append(button);
+            list.append(entry);
+        }
+    }
+
+    async function reload() {
+        if (busy) return;
+        setBusy(true);
+        status.textContent = 'กำลังโหลดยอดคงเหลือ…';
+        try {
+            render(await request('stockList'));
+            status.textContent = 'ยอดคงเหลือล่าสุด';
+        } catch (error) {
+            status.textContent = error.message;
+        } finally {
+            setBusy(false);
+        }
+    }
+
+    mode.addEventListener('click', () => {
+        panel.hidden = false;
+        mode.setAttribute('aria-expanded', 'true');
+        bill.hidden = true;
+        billTools.hidden = true;
+        billModes.forEach(button => button.classList.remove('bg-white', 'bg-blue-500', 'shadow-sm', 'text-white'));
+        if (!actorInput.value) actorInput.value = document.getElementById('empName').value;
+        reload();
+    });
+
+    billModes.forEach(button => button.addEventListener('click', () => {
+        panel.hidden = true;
+        mode.setAttribute('aria-expanded', 'false');
+        bill.hidden = false;
+        billTools.hidden = false;
+    }));
+
+    panel.querySelector('.stock-reload').addEventListener('click', reload);
+    editor.addEventListener('submit', async event => {
+        event.preventDefault();
+        if (busy) return;
+        const item = itemInput.value.normalize('NFC').trim().replace(/\s+/g, ' ');
+        const actor = actorInput.value.trim();
+        const date = dateInput.value;
+        const quantity = Number(quantityInput.value);
+        if (!item || !actor || !date || !Number.isSafeInteger(quantity) || quantity < 1 || quantity > 1000000) {
+            status.textContent = 'กรอกชื่อของ จำนวนชิ้น วันที่ และผู้เบิกให้ครบ';
+            return;
+        }
+        const delta = event.submitter?.value === 'out' ? -quantity : quantity;
+        const key = JSON.stringify([item, actor, date, delta]);
+        if (pending?.key !== key) {
+            const requestId = typeof crypto.randomUUID === 'function' ? crypto.randomUUID() :
+                Array.from(crypto.getRandomValues(new Uint32Array(4)), value => value.toString(16)).join('-');
+            pending = {key, requestId};
+        }
+        setBusy(true);
+        try {
+            render(await request('stockMove', {item, actor, date, delta, requestId: pending.requestId}));
+            status.textContent = (delta > 0 ? 'รับเข้า' : 'เบิกออก') +
+                ' ' + item + ' ' + format.format(quantity) + ' ชิ้นแล้ว';
+            pending = undefined;
+            quantityInput.value = '';
+        } catch (error) {
+            status.textContent = error.message;
+        } finally {
+            setBusy(false);
+        }
+    });
+})();
+
 </script>
 </body>
 </html>
