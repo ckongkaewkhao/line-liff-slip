@@ -205,16 +205,77 @@
             body.print-allprojects #monthlyContainer { display: none !important; }
             body.print-allprojects #allProjectsContainer { display: block !important; width: 100% !important; overflow: visible !important; }
             
-            .project-page { page-break-after: always !important; display: block !important; width: 100% !important; margin-bottom: 20px !important;}
-            .project-page:last-child { page-break-after: auto !important; }
-            .project-page h2 { font-size: 18pt !important; font-weight: bold !important; border-bottom: 2px solid #000 !important; padding-bottom: 5px !important; margin-bottom: 15px !important; }
-            .project-summary-grid { display: flex !important; flex-wrap: wrap !important; gap: 10px !important; margin-bottom: 15px !important; }
-            .project-summary-box { border: 1px solid #000 !important; padding: 10px !important; text-align: center !important; flex: 1 !important; min-width: 120px !important;}
-            .project-summary-box .title { font-size: 9pt !important; font-weight: bold !important; margin-bottom: 5px !important; }
-            .project-summary-box .value { font-size: 12pt !important; font-weight: bold !important; }
-            .project-page table { width: 100% !important; border-collapse: collapse !important; border: 1px solid #000 !important; margin-bottom: 10px !important;}
-            .project-page th, .project-page td { border: 1px solid #000 !important; padding: 6px !important; font-size: 10pt !important; }
-            .project-page th { background-color: #f0f0f0 !important; font-weight: bold !important; text-align: center !important; }
+            body.print-allprojects #allProjectsContainer .project-page {
+                display: block !important;
+                width: 100% !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                border: 0 !important;
+                border-radius: 0 !important;
+                box-shadow: none !important;
+                break-after: page;
+            }
+            body.print-allprojects #allProjectsContainer .project-page:last-child { break-after: auto; }
+            .project-page > summary {
+                display: block !important;
+                list-style: none !important;
+                break-inside: avoid;
+                break-after: avoid;
+            }
+            .project-page > summary::marker { content: ""; }
+            .project-page > summary::-webkit-details-marker { display: none !important; }
+            .project-page h2 {
+                font-size: 16pt !important;
+                line-height: 1.3 !important;
+                border-bottom: .75pt solid #68707d !important;
+                padding-bottom: 2.5mm !important;
+                margin: 0 0 3mm !important;
+            }
+            .project-page .project-summary-grid {
+                display: grid !important;
+                grid-template-columns: repeat(5, minmax(0, 1fr));
+                gap: 2mm !important;
+                margin-bottom: 3mm !important;
+            }
+            .project-page .project-summary-box {
+                min-width: 0 !important;
+                padding: 2mm 1mm !important;
+                border: .5pt solid #aeb5bf !important;
+                border-radius: 1.5mm !important;
+                background: transparent !important;
+                text-align: center !important;
+            }
+            .project-page .project-summary-box .title { font-size: 8pt !important; margin-bottom: 1mm !important; }
+            .project-page .project-summary-box .value {
+                font-size: 10pt !important;
+                font-weight: 700 !important;
+                white-space: nowrap;
+                font-variant-numeric: tabular-nums;
+            }
+            .project-page > .overflow-x-auto { overflow: visible !important; }
+            .project-page table {
+                width: 100% !important;
+                min-width: 0 !important;
+                table-layout: fixed;
+                border-collapse: collapse !important;
+                border: 0 !important;
+                margin: 0 !important;
+            }
+            .project-page thead { display: table-header-group; }
+            .project-page tr { break-inside: avoid; }
+            .project-page th, .project-page td {
+                border: 0 !important;
+                border-bottom: .5pt solid #aeb5bf !important;
+                padding: 1.6mm 1.8mm !important;
+                font-size: 9pt !important;
+                line-height: 1.35 !important;
+                vertical-align: top !important;
+            }
+            .project-page th { background: #f0f2f5 !important; font-weight: 700 !important; border-radius: 0 !important; }
+            .project-page :is(th, td):nth-child(1) { width: 17% !important; text-align: center !important; white-space: nowrap; }
+            .project-page :is(th, td):nth-child(2) { width: 48% !important; text-align: left !important; overflow-wrap: anywhere; }
+            .project-page :is(th, td):nth-child(3) { width: 20% !important; text-align: right !important; white-space: nowrap; font-variant-numeric: tabular-nums; }
+            .project-page :is(th, td):nth-child(4) { width: 15% !important; text-align: left !important; overflow-wrap: anywhere; }
         }
     </style>
     <style>
